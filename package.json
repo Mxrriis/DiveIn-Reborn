@@ -1,0 +1,15 @@
+{
+  "name": "divein-reborn",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node pack.cjs && cd online && node build.cjs && cd pages && node stage.cjs",
+    "test": "cd online && node session-test.cjs",
+    "dev": "node dev.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "sharp": "0.35.5",
+    "ws": "8.23.1"
+  }
+}

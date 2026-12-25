@@ -1,0 +1,122 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>Dive In</title>
+<style>
+*{box-sizing:border-box}body{height:100vh;margin:0;overflow:hidden;background:linear-gradient(90deg,#0b3049,#265d74 30%,#55c8d7 53%,#123b55 93%);font:16px Arial;color:white}canvas,section,#says{position:absolute;inset:0}button,input,select{font:inherit}button,select{cursor:pointer}button{padding:0;background:none;border:none}button:hover{filter:brightness(1.18)}button:active{transform:translateY(2px)}[hidden]{display:none!important}
+#login{z-index:3;background:center/100% 100% no-repeat;display:grid;place-items:center}
+#splash{position:relative;width:min(100vw,118vh);aspect-ratio:1.16;container-type:inline-size}
+#art{position:absolute;width:79%;left:-4%;bottom:0}
+form{position:absolute;width:32%;right:1%;top:51%;display:grid;justify-items:center;gap:2cqw}
+#logo{width:100%;clip-path:polygon(2% 12%,17% 23%,22% 35%,37% 35%,40% 42%,61% 36%,72% 34%,97% 17%,97% 79%,73% 88%,58% 89%,49% 96%,36% 89%,22% 90%,16% 83%,2% 78%)}
+form input,.classic{background:white;border:2px solid #071c28;color:#071521;width:64%;height:4.7cqw;font:bold 2.4cqw 'Comic Sans MS',sans-serif}
+form input{box-shadow:.65cqw .65cqw black;padding:0 5px;outline:none}.classic{border-radius:1cqw;background:linear-gradient(white,#e9f6fc);height:4.5cqw}
+#chooser{pointer-events:none}#chooser>*{position:absolute}#heading,#available{left:36%;transform:translateX(-50%);width:min(33vw,44vh);top:7%}#available{width:min(17vw,24vh);top:auto;bottom:5%}
+#choices,#custom{right:6%;top:50%;transform:translateY(-45%);pointer-events:auto;text-align:center}
+nav{display:grid;grid-template-columns:repeat(2,min(9vw,13vh));gap:1vh}nav img{display:block;width:100%}nav button.active{outline:3px solid #ffeb75;box-shadow:0 0 16px #fcffa7}nav button:nth-child(6){grid-area:1/2}nav button:nth-child(3){grid-area:2/1}
+.next{margin-top:3vh;background:linear-gradient(white,#a4c4e3);border:2px solid #365372;border-radius:8px;box-shadow:inset 0 0 0 2px #fff9;padding:5px 16px;color:#0c233c}
+#custom{width:min(38vw,290px);right:9%}#custom label{display:flex;align-items:center;gap:12px;margin:1.6vh 0}#custom span,#custom button.eye{flex:1;background:linear-gradient(#fff,#abf8ff);border:3px solid #1badc2;border-radius:5px;color:#103043;font-size:15px;padding:3px}input[type=color]{width:38px;height:34px;border:none;background:none;cursor:pointer}
+#says{pointer-events:none}.say{position:absolute;transform:translate(-50%,-100%);text-align:center;color:#65ff68;font:clamp(15px,1.5vw,21px) 'Comic Sans MS',sans-serif;text-shadow:0 1px 3px #003052;white-space:nowrap}.say div:not(:empty){white-space:normal;overflow-wrap:anywhere;max-width:230px;background:white;color:#08334d;padding:7px;border-radius:14px;text-shadow:none}.say img{width:36px}
+footer{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,820px);aspect-ratio:704/65;background-size:100% 100%;container-type:inline-size}
+#chat{position:absolute;left:7.6%;width:58%;top:47%;height:36%;background:none;border:none;outline:none;font:bold clamp(12px,2.1cqw,17px) Arial;color:#054750}
+#tools{position:absolute;right:2%;top:34%;width:27%;display:flex;justify-content:space-between}#tools button{width:19%;aspect-ratio:1;background-size:100% 210%;border-radius:50%;clip-path:circle(45%);background-position:top}
+#cam{position:absolute;right:4%;bottom:122%;display:flex;width:33%}#cam button{width:33%;aspect-ratio:1;background-size:contain}
+#history{position:absolute;bottom:125%;left:5%;width:56%;max-height:min(32vh,25cqw);overflow:auto;scrollbar-width:thin;font:bold clamp(12px,1.95cqw,16px)/1.2 Arial;text-shadow:1px 1px 1px black,-1px 0 2px #001833;overflow-wrap:anywhere}#history b{color:#9dfaff}.gold{color:#ffdc76}.red{color:#ff7873;margin:1em 0}
+.panel,#status{position:absolute;background:linear-gradient(#0b637eee,#032c4ef5);border:2px solid #71ecee;border-radius:14px;padding:16px;box-shadow:0 5px 18px #00183766;bottom:calc(21cqw + 10px);right:3%;line-height:1.55;max-height:55vh;overflow:auto}#status{bottom:50%;right:50%;transform:translateX(50%);z-index:5}
+.panel button,.panel select{background:#d4ffff;border-radius:6px;padding:4px 10px;color:#003447;margin:3px}#faces{width:min(330px,94vw)}#faces button{padding:1px;background:none}#faces img{width:34px;display:block}
+#chooser:has(#choices[hidden]) :is(#heading,#available){display:none} form input,.classic{min-height:26px;font-size:clamp(12px,2.4cqw,26px)} @media(max-width:550px){form{width:39%;right:0}#custom{width:44%;right:2%}#custom label{gap:4px}#tools{width:31%;right:1%}#history{bottom:155%}}
+#login{background:radial-gradient(ellipse at 22% -15%,#f8ffff 1%,#b0e1e6 24%,#47aabd 50%,#08698b 76%,#034562)}
+#art{width:77%;left:-3%;bottom:3%}
+#logo{clip-path:none;overflow:visible;filter:drop-shadow(0 2px 2px #00496788)}
+#account{width:min(330px,96vw);padding:13px;font-size:15px}
+#population{display:block;color:#ffdf80;padding:0 4px 6px}
+#roster{list-style:none;padding:0;margin:0 0 9px;overflow:auto;max-height:28vh;border-block:1px solid #72ebee66}
+#roster li{display:flex;align-items:center;gap:10px;padding:6px 4px;overflow-wrap:anywhere}
+#roster li+li{border-top:1px solid #90efff29}
+#roster li:first-child{color:#87ff91}
+#roster img{width:34px;border-radius:6px}
+#roster small{margin-left:auto;color:#b5efff;white-space:nowrap}
+#heading,#available{filter:drop-shadow(0 3px 1px #00283d80)}
+#available{width:min(18vw,26vh)}
+nav{gap:clamp(6px,1.15vh,14px)}
+nav button{padding:3px;border-radius:4px;background:linear-gradient(145deg,#edffff,#66cfe9 55%,#c7ffff);box-shadow:0 2px 4px #001c37aa,inset 0 0 0 1px #fbffff66}
+.portrait{display:block;aspect-ratio:1;width:100%;background-image:var(--portraits);background-size:204% 306%;box-shadow:inset 0 0 4px #001423;border-radius:2px}
+nav button.active{outline:2px solid #fff3a7;background:#ffdd68;box-shadow:0 0 14px #ffe05788}
+#roster .portrait{width:38px;flex-shrink:0;border:1px solid #83faff;border-radius:5px}
+.next,.panel button:not(#faces button),.panel select{background:linear-gradient(#fff,#e4faff 46%,#aad2eb 51%,#e0f7ff);border:1px solid #145275;box-shadow:inset 0 0 0 2px #ffffff90,0 2px 3px #00254277;font:600 clamp(14px,1.7vh,20px) 'Trebuchet MS',Arial;color:#08344c;text-shadow:0 1px white;padding:6px 12px;border-radius:8px}
+.next{padding:.44em 1.25em;font-size:clamp(15px,2.1vh,23px)}
+#custom span,#custom button.eye{font:600 clamp(14px,1.9vh,21px) 'Trebuchet MS',Arial;background:linear-gradient(#faffff,#b9ffff 50%,#89e7f2 51%,#e5ffff);box-shadow:inset 0 1px white,0 1px 3px #053c6255;border:2px solid #179fb8;padding:.27em}
+#custom button.eye{border-radius:30px;background:linear-gradient(#caffff,#2fc1df 55%,#048bad);color:white;text-shadow:0 1px 2px #005575}
+input[type=color]{border-radius:8px;overflow:hidden;padding:0;box-shadow:0 1px 4px #00486355}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border-radius:8px;border:2px solid #ffffff85}
+footer:before,footer:after{content:'';position:absolute}
+footer:before{inset:17% 1% -6%;border-radius:3cqw 3cqw 0 0;background:linear-gradient(#95ffdf,#0ce099 13%,#00c587 40%,#00c888);border:clamp(2px,.4cqw,4px) solid #00332f;box-shadow:inset 0 2px 3px #d1fffc,0 -1px 3px #004c5e}
+footer:after{left:3%;width:66%;height:51%;top:38%;background:linear-gradient(#07b884,#50ffbc 20%,#008458 52%,#20e59f);border-radius:5cqw;box-shadow:0 1px 1px #96ffdd,inset 0 2px 3px #00674c;pointer-events:none}
+#chat{z-index:1;top:46%;height:38%;background:linear-gradient(#bdffeb,#f0fffa);border-radius:.7cqw;box-shadow:inset 0 2px 4px #008d65,0 0 0 2px #047e60;padding:0 1cqw}
+#chat:focus{box-shadow:inset 0 1px 3px #17bc93,0 0 0 2px #fffcc8}
+#tools{top:36%;z-index:1}#tools button,#cam button{clip-path:none;background-size:contain;background-repeat:no-repeat;filter:drop-shadow(0 2px 1px #003d4a88)}
+#tools button:hover,#cam button:hover,#faces button:hover{filter:brightness(1.13) drop-shadow(0 0 3px white)}
+.panel{background:linear-gradient(#0b94aa,#036883 14%,#033854 98%);border:2px solid #a2ffef;box-shadow:inset 0 2px 3px #baffff88,0 0 0 2px #003b51,0 6px 15px #00263c85;font-family:'Trebuchet MS',Arial}
+#faces:not([hidden]){display:grid;grid-template-columns:repeat(6,1fr);gap:4px}#faces button{margin:0}#faces img{width:100%}
+button:focus-visible{outline:3px solid #fff993}
+@media(max-width:550px){#tools{width:29%;top:33%}footer{min-height:54px}#chat{left:6%;width:60%}#custom span,#custom button.eye{padding:2px}#custom label{margin:1vh 0}}
+@media(max-height:500px){#custom label{margin:2px 0}#custom .next{margin-top:3px;padding:3px 12px}#custom{transform:translateY(-50%)}#custom input{height:24px}.panel{bottom:105%}}
+
+
+#credit{position:absolute;right:max(3vw,env(safe-area-inset-right));bottom:max(4vh,env(safe-area-inset-bottom));pointer-events:none;text-align:right;max-width:94vw;font:italic 700 clamp(12px,1.9vmin,22px)/1.2 "Trebuchet MS",Arial,sans-serif;color:#e1ffff;text-shadow:0 2px 3px #002541}
+#credit div{margin-top:.45em}#credit strong{display:inline-block;vertical-align:middle;transform:rotate(-4deg);margin-left:.15em;font:italic 1000 2.1em/1 "Arial Black",Arial,sans-serif;letter-spacing:.025em;background:linear-gradient(#fff 10%,#a1ffff 45%,#3ad9ec 55%,#6abaff 92%);background-clip:text;color:transparent;position:relative;text-shadow:none;filter:drop-shadow(1px 0 #052d50) drop-shadow(-1px 0 #052d50) drop-shadow(0 -1px #052d50) drop-shadow(0 2px 0 #031e37) drop-shadow(0 0 6px #43ffff66)}
+@media(max-height:480px) and (orientation:landscape){#credit{font-size:clamp(8px,2.4vh,12px);bottom:2vh}}
+@media(max-height:400px) and (orientation:landscape){#credit{top:4vh;bottom:auto}}
+
+#ownerLogin{color:white;background:linear-gradient(#126d89,#05334e);border:2px solid #97fffc;border-radius:18px;padding:24px;width:min(340px,94vw);text-align:center}
+#ownerLogin::backdrop{background:#00172c99}
+#ownerForm{position:static;width:100%;gap:14px}
+#ownerForm input,#ownerForm button{height:36px;font: bold 16px Arial;box-shadow:none;width:100%;border-radius:8px}
+#ownerForm button{background:#83ede2;color:#002643}
+#ownerForm #ownerCancel{color:white;background:transparent}
+#loginError,#ownerError{font:bold 14px Arial;text-shadow:0 1px 3px #002034}
+
+#modOpen{position:absolute;right:16px;top:16px;border:2px solid #affff4;background:linear-gradient(#158faf,#074569);box-shadow:0 3px 8px #00344a80;border-radius:20px;padding:8px 16px;color:#ffe488;font-weight:bold}
+#moderation{margin:auto;inset:0;width:min(395px,96vw);height:fit-content;max-height:92vh;color:white;text-align:center;overflow:auto}
+#moderation::backdrop{background:#00253c80}
+#moderation header{display:flex;align-items:center;justify-content:space-between;font-size:20px;color:#ffde76;margin-bottom:8px}
+#moderation button[aria-pressed=true]{color:#024233;background:#6effcc}
+#moderation #modList{width:98%;background:#063955;color:white;box-shadow:none;padding:5px;margin:10px auto}
+#modList option{padding:5px;border-radius:5px}
+#modList option:checked{background:#7cffe1;color:#052f47}
+#modStatus,#targetName{color:#ffeb9e;min-height:1.55em}
+#moderation [data-cmd=ban]{color:#9e1120}
+#custom{max-height:96vh;overflow-y:auto;transform:translateY(-50%)}#custom .eye{min-width:28px}#custom label{margin:clamp(3px,1.1vh,12px) 0}
+#slotCount{display:block;border-block:1px solid #affffe77;margin:6px 0;padding:6px 0}#perf{position:absolute;left:12px;top:16px;padding:6px 10px;background:#012941b8;border-radius:12px;color:#ceffff;font:bold 13px monospace;pointer-events:none}
+
+#account{width:min(418px,96vw);padding:12px;line-height:1.25}
+#account .hint{display:block;color:#ceffff;font-size:12px;margin:0 0 8px}
+#roster{max-height:30vh;overscroll-behavior:contain}
+#roster li{gap:6px;padding:6px 2px}
+#roster li div{flex:1;min-width:0;font-weight:bold}
+#roster small{display:block;font-weight:400;font-size:12px}
+#account #roster li button{margin:0;padding:7px 3px;width:72px;white-space:nowrap;font-size:13px;color:#053757}
+#account #roster li button[aria-pressed=true]{background:linear-gradient(#ffe69e,#ffb856);color:#542a00}
+#account #roster li button:disabled{opacity:.55;cursor:default}
+#roster li.blocked .portrait{filter:grayscale(1)}
+@media(max-width:420px){#account{padding:8px}#roster li{gap:3px;font-size:13px}#account #roster li button{width:62px;font-size:12px}#roster .portrait{width:28px}}
+</style>
+<section id="login"><div id="splash"><img id="art" alt=""><form><svg id="logo" viewBox="0 0 240 72" role="img" aria-label="Dive In"><text fill="#1667b9" stroke="#e1ffff" stroke-width="4" paint-order="stroke" font-family="Arial Black,Arial" font-weight="900" font-size="49" x="10 53 75 118 174 197" y="52 59 62 62 57 54" rotate="7 3 0 -2 -4 -6">DIVEIN</text></svg><input id="name" maxlength="18" aria-label="Swimmer name" required autofocus autocomplete="off"><button class="classic">Connect</button><span id="loginError" role="alert"></span></form></div><div id="credit">The 2009 underwater browser MMO, brought back.<br>Made by fans, for fans.<div>Revived by <strong>MXRRIS</strong></div></div></section>
+<section id="chooser" hidden><img id="heading" alt="Characters"><img id="available" alt="Available"><div id="choices"><nav id="pick"></nav><button id="next" class="next">Next</button></div><div id="custom" hidden><button class="next" id="back">Characters</button><div id="palette"></div><button id="done" class="next">Done</button></div></section>
+<section id="hud" hidden><output id="perf" hidden></output><button hidden id="modOpen">★ Moderation</button><div id="says"></div><footer id="bar">
+<div id="history" role="log"></div><div id="cam"><button id="left" title="Look left"></button><button id="center" title="Center camera"></button><button id="right" title="Look right"></button></div>
+<input id="chat" aria-label="Chat" maxlength="96" autocomplete="off"><div id="tools"><button id="send" title="Send message"></button><button id="emote" title="Emotes"></button><button id="globe" title="Coral Reef info"></button><button id="profile" title="Players in this world" aria-label="Players in this world" aria-controls="account"></button><button id="tips" title="Controls"></button></div>
+<div class="panel" id="help" hidden>W / S &nbsp; Swim forward / back<br>A / D &nbsp; Turn<br>Space &nbsp; Rise &nbsp; Shift or C &nbsp; Dive<br>Drag to look &middot; Scroll to zoom<br>Enter to chat &middot; H for help<br><button id="reset">Respawn</button></div>
+<div class="panel" id="worlds" hidden><strong>Coral Reef</strong><div id="info"></div></div>
+<div class="panel" id="account" hidden><strong id="population"></strong><small class="hint">Mute hides chat. Block also hides the swimmer. Only you see these changes.</small><ul id="roster" aria-labelledby="population"></ul><button id="change">Characters</button><button id="nick">Change name</button></div><div id="faces" class="panel" hidden></div></footer></section>
+<div id="status" hidden></div>
+<dialog id="ownerLogin"><form id="ownerForm" method="dialog"><strong>★ Mxrris · Owner</strong><label for="ownerPass">Enter your owner password</label><input id="ownerPass" type="password" maxlength="128" required autocomplete="off"><span id="ownerError" role="alert"></span><button>Sign in</button><button type="button" id="ownerCancel">Cancel</button></form></dialog>
+<dialog class="panel" id="moderation"><header><b>★ Moderation</b><button id="modClose" aria-label="Close moderation">×</button></header>
+<strong id="slotCount"></strong>
+<button id="showOnline">Online guests</button><button id="showBans">Banned names</button>
+<select id="modList" size="5" aria-label="Select player"></select><p id="modEmpty"></p>
+<strong id="targetName"></strong>
+<div id="modActions" hidden><button data-cmd="warn">Warn</button><button data-cmd="goto">Go to</button><button data-cmd="bring">Bring here</button><br>
+<select id="modDuration" aria-label="Mute duration"><option value="30">30 sec</option><option value="120" selected>2 min</option><option value="600">10 min</option><option value="3600">1 hour</option></select><button data-cmd="mute">Mute</button><button data-cmd="unmute">Unmute</button><br>
+<button data-cmd="kick">Kick</button><button data-cmd="ban">Ban name</button></div>
+<button id="unbanName" hidden data-cmd="unban">Unban name</button><div id="modStatus" role="status"></div></dialog>
+<!--game-->
+
+
