@@ -1,0 +1,13 @@
+motion_root|183|sh_hair
+motion_root|165|sh_hair
+motion_root|165|sh_hair
+motion_root|978|pants_01
+motion_root|738|riphead_sh_skin
+motion_root|30|teeth
+motion_root|168|sh_lips
+motion_root|30|riphead_sh_hair
+motion_root|54|skin_eyes
+motion_root|234|shirt
+motion_root|1440|sh_skin
+motion_root|165|sh_hair
+motion_root|693|sh_hair

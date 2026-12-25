@@ -1,0 +1,6 @@
+motion_root|978|pants_01
+motion_root|684|shirt
+motion_root|1398|sh_skin
+motion_root|42|mouth_skin
+motion_root|66|eye_skin
+motion_root|453|sh_hair
