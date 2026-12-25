@@ -32,7 +32,32 @@ const isTyping=()=>document.activeElement===$('chat')&&typingUntil>Date.now()&&!
 $('chat').placeholder='Chat or /w Name message'
 $('chat').addEventListener('input',()=>typingUntil=Date.now()+4000)
 $('chat').addEventListener('blur',()=>typingUntil=0)
-$('help').append(document.createElement('br'),'Click a swimmer or their name for actions. Type /w Name message to whisper. Use quotes around names with spaces. Scroll chat to read older messages.')
+{
+ const help=$('help'),guide=document.createElement('div')
+ help.style.cssText='width:min(365px,90vw);z-index:6;box-sizing:border-box;overflow-wrap:anywhere;overscroll-behavior:contain'
+ guide.style.cssText='text-align:left;border-top:1px solid #73d5db88;padding-top:8px;margin-top:8px;font-size:14px;line-height:1.5'
+ guide.innerHTML=`<strong style="color:#affff1;font-size:16px">Player chat</strong>
+ <div>Press Enter to type, then Enter to send. Scroll chat to read older messages.</div>
+ <div style="margin:7px 0"><b>/w Name message</b> &mdash; Send a private message.<br>
+ <code>/w Finn Meet at the wreck!</code><br>
+ Put names with spaces in quotes.<br>
+ <code>/w "Blue Ray" Follow me!</code></div>
+ <div>Click a swimmer or their name for more actions.</div>
+ <details style="margin-top:7px"><summary style="cursor:pointer;color:#affff1;font-weight:bold">Emoji shortcuts</summary>
+ Type a code in chat or use the smiley button.
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:4px;margin-top:6px"></div></details>`
+ const grid=guide.querySelector('details div')
+ const codes=new Set(Object.keys(reactions))
+ for(const key of Object.keys(assets))if(/^emote_\w+\.png$/.test(key))codes.add(':'+key.slice(6,-4))
+ for(const code of [...codes].sort()){
+  const row=document.createElement('div')
+  row.style.cssText='display:flex;align-items:center;gap:4px;font:13px Arial'
+  appendChat(row,code)
+  row.firstElementChild.style.cssText='width:21px;height:21px;text-align:center;font-size:17px'
+  row.append(code);grid.append(row)
+ }
+ help.append(guide)
+}
 function receiveWhisper({name,msg}){
  if(!ready||blocked.has(socialKey(name))||muted.has(socialKey(name)))return
  line('From '+name+' · '+msg,'whisper');$('history').lastChild.dataset.sender=socialKey(name)

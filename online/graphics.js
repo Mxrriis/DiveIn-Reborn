@@ -86,3 +86,27 @@ function nameArea(t){
 }
 
 
+
+document.addEventListener('pointerdown', e => {
+ if(e.button!==0 || e.target.closest('dialog,.panel,#tips,#profile,#globe,#emote')) return
+ if(document.querySelector('#hud .panel:not([hidden])')) panel()
+},true)
+
+// Keep modal dismissal on the backdrop so the click cannot reach the game.
+for(const modal of document.querySelectorAll('dialog')){
+ if('closedBy' in modal){
+  modal.closedBy='any'
+  continue
+ }
+ const outside=e=>{
+  const r=modal.getBoundingClientRect()
+  return e.target===modal && (e.clientX<r.left || e.clientX>=r.right || e.clientY<r.top || e.clientY>=r.bottom)
+ }
+ let backdrop=false
+ modal.addEventListener('pointerdown',e=>{backdrop=e.button===0 && outside(e)})
+ modal.addEventListener('click',e=>{
+  const dismiss=backdrop && outside(e)
+  backdrop=false
+  if(dismiss && modal.dispatchEvent(new Event('cancel',{cancelable:true}))) modal.close()
+ })
+}
