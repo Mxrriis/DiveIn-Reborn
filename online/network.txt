@@ -1,0 +1,102 @@
+const idleLimit=300000,idleNotice='You were logged out after 5 minutes of inactivity.'
+let idleDeadline=0,idleTimer,activityTimer,lastActivitySent=0
+function stopIdle(){
+ clearTimeout(idleTimer);clearTimeout(activityTimer)
+ idleDeadline=activityTimer=lastActivitySent=0
+}
+function checkIdle(){
+ if(!idleDeadline)return
+ const remaining=idleDeadline-Date.now()
+ if(remaining<=0){signOut(idleNotice);return}
+ clearTimeout(idleTimer);idleTimer=setTimeout(checkIdle,remaining)
+}
+function startIdle(){
+ stopIdle();lastActivitySent=Date.now();idleDeadline=lastActivitySent+idleLimit;checkIdle()
+}
+function reportActivity(){
+ activityTimer=0
+ if(!idleDeadline||socket?.readyState!==1)return
+ if(Date.now()>=idleDeadline)return checkIdle()
+ lastActivitySent=Date.now()
+ socket.send(JSON.stringify({path:'/activity',body:{age:lastActivitySent+idleLimit-idleDeadline}}))
+}
+function activeInput(e){
+ if(!idleDeadline||!e.isTrusted||document.hidden)return
+ if(e.type==='pointermove'&&!e.buttons)return
+ const now=Date.now()
+ if(now>=idleDeadline)return checkIdle()
+ idleDeadline=now+idleLimit
+ if(!activityTimer)activityTimer=setTimeout(reportActivity,Math.max(0,10000-(now-lastActivitySent)))
+}
+for(const type of ['keydown','keyup','pointerdown','pointermove','pointerup','wheel','input','touchmove'])addEventListener(type,activeInput,{capture:true,passive:true})
+document.addEventListener('visibilitychange',checkIdle)
+addEventListener('pageshow',checkIdle)
+let socket,serial=0,lastSent=0,lastState=''
+const pendingCalls=new Map()
+function closeSocket(){
+ stopIdle()
+ const old=socket;socket=null;old?.close()
+ for(const done of [...pendingCalls.values()])done(null,503)
+}
+async function api(path,body){
+ if(path==='/logout'){closeSocket();return}
+ if(path==='/login'){
+  closeSocket();online.clear();for(const k of peers.keys())remove(k)
+  const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/connect')
+  ws.onmessage=e=>{
+   if(socket!==ws)return
+   const m=JSON.parse(e.data)
+   if(m.value?.token&&m.status===200)startIdle()
+   if(m.q)return pendingCalls.get(m.q)?.(m.value,m.status)
+   if(m.whisper)return receiveWhisper(m.whisper)
+   if(m.data?.notice){if(ready)line('Owner • '+m.data.notice,'gold');return}
+   if(m.data)channel.onmessage({data:m.data})
+   if(m.notice)line(m.notice,'red')
+   if(m.echo)say(me,m.echo)
+   if(m.move)p.fromArray(m.move)
+  }
+  ws.onclose=e=>{
+   if(ws!==socket)return
+   closeSocket()
+   if(token)signOut(e.reason||'Disconnected. Please reconnect.')
+  }
+  await new Promise((ok,no)=>{
+   const timer=setTimeout(()=>{ws.close();no()},15000)
+   ws.onopen=()=>{clearTimeout(timer);ok()}
+   ws.onerror=()=>{clearTimeout(timer);no()}
+  })
+ }
+ if(socket?.readyState!==1)throw Error('Disconnected')
+ const q=++serial
+ return new Promise(resolve=>{
+  function done(value,status){
+   clearTimeout(timer);pendingCalls.delete(q)
+   resolve(new Response(JSON.stringify(value||'Server unavailable.'),{status}))
+  }
+  const timer=setTimeout(()=>{done(null,504);if(path==='/login')closeSocket()},12000)
+  pendingCalls.set(q,done);socket.send(JSON.stringify({path,body,q}))
+ })
+}
+const channel={postMessage(body){
+ if(!token||socket?.readyState!==1)return
+ const now=performance.now(),signature=JSON.stringify(body)
+ if(!body.msg&&!body.bye&&signature===lastState&&now-lastSent<15000)return
+ if(!body.msg&&!body.bye&&body.swim&&now-lastSent<490)return
+ lastState=signature;lastSent=now
+ socket.send(JSON.stringify({path:'/state',body}))
+}}
+
+const restartButton=document.createElement('button')
+restartButton.type='button'
+restartButton.textContent='Restart server'
+restartButton.style.cssText='margin-top:12px;color:#911328'
+$('moderation').append(restartButton)
+restartButton.onclick=async()=>{
+ if(!me.owner||!confirm('Restart Coral Reef? Everyone, including you, will be logged out immediately. Players can reconnect right away.'))return
+ restartButton.disabled=true
+ try{
+  const result=await api('/restart',{confirm:true})
+  if(token&&!result.ok)$('modStatus').textContent='Restart failed. Please try again.'
+ }catch{if(token)$('modStatus').textContent='Server unavailable.'}
+ finally{restartButton.disabled=false}
+}

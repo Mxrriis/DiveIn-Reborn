@@ -1,0 +1,12 @@
+{
+ "name":"divein",
+ "main":"src/worker.js","base_dir":"src","no_bundle":true,
+ "compatibility_date":"2026-03-01",
+ "workers_dev":false,
+ "preview_urls":false,
+ "assets":{"directory":"./public"},
+ "durable_objects":{"bindings":[{"name":"REEF","class_name":"Reef"}]},
+ "migrations":[{"tag":"v1","new_sqlite_classes":["Reef"]}]
+}
+
+
