@@ -1,0 +1,7 @@
+const fs=require('fs')
+fs.cpSync('../public','dist',{recursive:true})
+const worker=fs.readFileSync('../src/worker.js','utf8').split(/\r?\n/).slice(1,7).join('\n')
+if(!worker.includes("getByName('DiveIn')")||!worker.includes("Origin"))throw Error("Check worker")
+fs.writeFileSync('dist/_worker.js',worker)
+fs.writeFileSync('dist/_routes.json',JSON.stringify({version:1,include:['/connect'],exclude:[]}))
+require('./optimize.cjs')
