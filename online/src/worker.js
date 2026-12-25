@@ -1,0 +1,157 @@
+import {DurableObject} from 'cloudflare:workers'
+export default {
+ fetch(req,env){
+  if(new URL(req.url).pathname!='/connect'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket'||req.headers.get('Origin')!==new URL(req.url).origin)return new Response('Not found',{status:404})
+  return env.REEF.getByName('DiveIn').fetch(req)
+ }
+}
+const key=s=>s.normalize('NFKC').replace(/[\p{Cf}\p{Mn}\s]/gu,'').toLowerCase()
+const send=(ws,data)=>{if(ws.readyState===1)try{ws.send(JSON.stringify(data))}catch{}}
+export class Reef extends DurableObject{
+ constructor(ctx,env){
+  super(ctx,env)
+  this.env=env;this.ctx=ctx;this.users=new Map();this.retired=new WeakSet()
+  for(const w of ctx.getWebSockets()){const d=w.deserializeAttachment();if(d)this.users.set(w,d)}
+  ctx.blockConcurrencyWhile(async()=>{this.bans=new Set(await ctx.storage.get('bans')||[])})
+ }
+ fetch(){
+  if(this.ctx.getWebSockets().length>=80)return new Response('Busy',{status:503})
+  const [a,b]=Object.values(new WebSocketPair())
+  this.ctx.acceptWebSocket(b)
+  return new Response(null,{status:101,webSocket:a})
+ }
+ async alarm(){
+  const now=Date.now()
+  let next=Infinity
+  for(const [w,u] of this.users){
+   if(!u.expires)continue
+   if(u.expires<=now)this.drop(w,'You were logged out after 5 minutes of inactivity.')
+   else next=Math.min(next,u.expires)
+  }
+  if(Number.isFinite(next))await this.ctx.storage.setAlarm(next)
+ }
+ broadcast(data,except){
+  for(const w of this.users.keys())if(w!==except)send(w,{data})
+ }
+ drop(w,reason='Disconnected'){
+  const u=this.users.get(w)
+  if(u){this.users.delete(w);this.broadcast({id:u.id,bye:true});w.serializeAttachment(null)}
+  try{w.close(4000,reason)}catch{}
+ }
+ webSocketClose(w){this.drop(w)}
+ webSocketError(w){this.drop(w)}
+ async webSocketMessage(w,raw){
+  if(this.retired.has(w))return
+  if(typeof raw!=='string'||raw.length>1800)return this.drop(w)
+  let m;try{m=JSON.parse(raw)}catch{return this.drop(w)}
+  if(!m||typeof m.body!=='object'||!m.body)return this.drop(w)
+  const {path,body:d,q}=m,now=Date.now(),u=this.users.get(w)
+  const reply=(value,status=200)=>send(w,{q,value,status})
+  if(!u){
+   if(path!='/login'||typeof d.name!=='string')return this.drop(w)
+   const name=d.name.normalize('NFKC').trim(),k=key(name),owner=k==='mxrris'
+   const deny=(s,code=403)=>{reply(s,code);this.drop(w)}
+   if(!k||name.length>18||/[\p{C}]/u.test(name))return deny('Invalid name.')
+   if(this.bans.has(k))return deny('Name banned.')
+   if(owner){
+    if(!this.env.OWNER_DIGEST)return deny('Owner access is disabled.')
+    if(this.lastCheck&&now-this.lastCheck<1500)return deny('Please wait two seconds.')
+    this.lastCheck=now
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(d.password)))
+    if(!crypto.subtle.timingSafeEqual(new TextEncoder().encode(btoa(String.fromCharCode(...new Uint8Array(bytes)))),new TextEncoder().encode(this.env.OWNER_DIGEST)))return deny('Incorrect owner password.')
+   }
+   if(this.retired.has(w))return
+   for(const [sock,s] of this.users)if(s.k===k){if(!owner)return deny('Name is in use.');this.drop(sock,'Signed in elsewhere')}
+   if(this.users.size>=60)return deny('Server full (60/60). Please try again later.')
+   const s={name:owner?'Mxrris':name,k,id:crypto.randomUUID(),owner,expires:now+300000}
+   this.users.set(w,s);w.serializeAttachment(s)
+   if(await this.ctx.storage.getAlarm()===null)await this.ctx.storage.setAlarm(s.expires)
+   for(const other of this.users.values())if(other.state&&!other.hidden)send(w,{data:other.state})
+   return reply({name:s.name,id:s.id,owner,token:s.id})
+  }
+  if(now>=u.expires)return this.drop(w,'You were logged out after 5 minutes of inactivity.')
+  if(path==='/activity'){
+   if(Number.isFinite(d.age)&&d.age>=0&&d.age<300000){
+    u.expires=Math.max(u.expires||0,now+300000-d.age)
+    w.serializeAttachment(u)
+   }
+   return
+  }
+  if(path==='/logout')return this.drop(w)
+  if(path==='/whisper'){
+   if(!u.state||u.hidden||u.muted>now||now-u.chat<900)return reply('Cannot send right now.',429)
+   const msg=typeof d.text==='string'?d.text.trim().slice(0,160):''
+   if(!msg||typeof d.target!=='string'||d.target.length>40)return reply('Check the name and message.',400)
+   const pair=[...this.users].find(([sock,s])=>s.state&&!s.hidden&&s.k===key(d.target)&&s!==u)
+   if(!pair)return reply('Player unavailable.',404)
+   u.chat=now;w.serializeAttachment(u)
+   send(pair[0],{whisper:{name:u.name,msg}})
+   return reply(pair[1].name)
+  }
+  if(path==='/report'){
+   if(!u.state||now-u.report<30000)return reply('Please wait before reporting again.',429)
+   const suspect=[...this.users.values()].find(s=>s.id===d.target&&s.state&&!s.hidden&&s!==u)
+   const reason=typeof d.reason==='string'?d.reason.trim().slice(0,150):''
+   if(!suspect||!reason)return reply('Player unavailable or missing reason.',400)
+   const admins=[...this.users].filter(([sock,s])=>s.owner&&s.state)
+   if(!admins.length)return reply('No admin is online. Block or mute this player for now.',404)
+   for(const [sock] of admins)send(sock,{notice:'Report from '+u.name+' about '+suspect.name+' — '+reason})
+   u.report=now;w.serializeAttachment(u);return reply('Report sent to online admin.')
+  }
+
+  if(path==='/state'){
+   if(d.bye){delete u.state;w.serializeAttachment(u);return this.broadcast({id:u.id,bye:true},w)}
+   if(d.zone!=='sea_world'||!Array.isArray(d.p)||d.p.length!==3||!d.p.every(x=>Number.isFinite(x)&&Math.abs(x)<250)||!Number.isFinite(d.angle)||!Number.isInteger(d.i)||d.i<0||d.i>5||!Array.isArray(d.style)||d.style.length!==5||!d.style.every(c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)))return
+   if(now-u.last<90&&!d.msg)return
+   u.last=now
+   let msg=typeof d.msg==='string'?d.msg.trim().slice(0,96):''
+   if(msg){
+    if(u.muted>now)return send(w,{notice:'Muted for '+Math.ceil((u.muted-now)/1000)+'s.'})
+    if(now-u.chat<900)return send(w,{notice:'Please slow down.'})
+    u.chat=now;send(w,{echo:msg})
+   }
+   if(!u.state)for(const other of this.users.values())if(other.state&&!other.hidden&&other!==u)send(w,{data:other.state})
+   const look=typeof d.look==='string'&&/^[0-5][0-3][0-3][a-f0-9]{12}$/i.test(d.look)?d.look:'00065ff68000000'
+   u.state={look,typing:d.typing===true&&!msg&&!(u.muted>now),afk:d.afk===true,id:u.id,name:u.name,owner:u.owner,i:d.i,zone:d.zone,eye:Number.isInteger(d.eye)&&d.eye>=0&&d.eye<17?d.eye:0,style:d.style,p:d.p,angle:d.angle,swim:!!d.swim}
+   w.serializeAttachment(u)
+   if(!u.hidden)this.broadcast({...u.state,msg},w)
+   return
+  }
+  if(!u.owner)return reply('Owner only.',403)
+  if(path==='/restart'&&d.confirm===true){
+   this.users.clear()
+   for(const sock of this.ctx.getWebSockets()){
+    this.retired.add(sock)
+    sock.serializeAttachment(null)
+    this.drop(sock,'Server restarted by an admin. Please log in again.')
+   }
+   return
+  }
+  if(path==='/players'){
+   const players=[...this.users.values()].filter(g=>!g.owner&&g.state).map(g=>({id:g.id,name:g.name,zone:g.state.zone,muted:g.muted>now}))
+   return reply({players,bans:[...this.bans],total:this.users.size,limit:60})
+  }
+  if(path!='/command'||typeof d.arg!=='string')return reply('Invalid command',400)
+  const cmd=d.cmd,arg=d.arg.trim().slice(0,160)
+  if(cmd==='announce'){this.broadcast({notice:arg});return reply('Sent.')}
+  if(cmd==='invisible'){u.hidden=!u.hidden;w.serializeAttachment(u);if(u.hidden)this.broadcast({id:u.id,bye:true},w);return reply(u.hidden?'Invisible':'Visible')}
+  const parts=arg.split(/\s+/),secs=cmd==='mute'&&parts.length>1&&/^\d+$/.test(parts.at(-1))?Number(parts.pop()):60
+  const k=key(parts.join(' '))
+  if(cmd==='unban'){this.bans.delete(k);await this.ctx.storage.put('bans',[...this.bans]);return reply('Name unbanned.')}
+  for(const [sock,g] of this.users){
+   if(g.owner||!g.state||g.k!==k||d.targetId&&g.id!==d.targetId)continue
+   switch(cmd){
+    case 'ban':this.bans.add(k);this.drop(sock,'Name banned.');await this.ctx.storage.put('bans',[...this.bans]);break
+    case 'kick':this.drop(sock,'Disconnected by owner.');break
+    case 'warn':send(sock,{notice:'Owner warning: please follow the chat rules.'});break
+    case 'mute':case 'unmute':g.muted=cmd==='mute'?now+Math.min(86400,Math.max(1,secs))*1000:0;sock.serializeAttachment(g);send(sock,{notice:g.muted?'Chat muted by owner.':'Chat restored.'});break
+    case 'goto':case 'bring':
+     if(u.state?.zone!==g.state.zone)return reply('Both players must be in the same world.')
+     send(cmd==='goto'?w:sock,{move:cmd==='goto'?g.state.p:u.state.p});break
+    default:return reply('Unknown command.')
+   }
+   return reply(cmd+' — '+g.name)
+  }
+  reply('Choose a connected guest.')
+ }
+}
