@@ -1,6 +1,14 @@
 # Credits and permissions
 
-DiveIn Reborn is a fan restoration by MXRRIS. The original DiveIn game and artwork are credited to the original SwitchIn team.
+DiveIn Reborn is a fan restoration by MXRRIS.
+
+## The original DiveIn
+
+The **SwitchIn.net team** created DiveIn, the underwater companion to SwitchIn. **Sanity Check Entertainment Inc.** owned and operated SwitchIn.net. A [fan-preserved Polish translation of the release announcement](https://switchin-lukas2.pl.tl/Newsy-SwitchIn-.-net.htm) dated **July 1, 2008** invites players to explore Coral Reef and Ocean Floor. The exact day the servers first opened remains unconfirmed.
+
+[SwitchIn.net’s May 6, 2009 press release](https://www.prlog.org/10231278-switchinnet-acquires-armoredlegioncom-game-portal.html) identifies Sanity Check Entertainment Inc. as the company behind the site and names Derek Young as president of SwitchIn.
+
+Thank you to the original artists, programmers and designers who built the reef, its creatures and the places where players met.
 
 ## Revival code
 

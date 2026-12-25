@@ -1,6 +1,6 @@
 # DiveIn Reborn
 
-**The 2009 underwater browser MMO, brought back. Made by fans, for fans.**
+**The 2008 underwater browser MMO, brought back. Made by fans, for fans.**
 
 ## [▶ Play DiveIn Reborn in your browser](https://diveinreborn.pages.dev/)
 
@@ -9,6 +9,10 @@
 Pick a nickname, click **Connect**, and choose your swimmer. Guests can jump straight in. A desktop browser with WebGL 2 and a keyboard and mouse works best.
 
 [![DiveIn Reborn title screen with a mermaid in an open shell](docs/dive-in.jpg)](https://diveinreborn.pages.dev/)
+
+## The original DiveIn
+
+Thank you to the **SwitchIn.net team at Sanity Check Entertainment Inc.** for creating DiveIn. The [release announcement](CREDITS.md#the-original-divein) dates to **July 1, 2008**. MXRRIS rebuilt the game as an independent fan project.
 
 ## Remember the shipwreck?
 
