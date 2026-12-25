@@ -108,9 +108,59 @@ const anchors=[[56,10,9,7],
 [-13,4,37,4],
 [-26,3,22,2],
 [0,10,24,2]]
+const timeBadge=document.createElement('button')
+timeBadge.id='timeBadge'
+timeBadge.type='button'
+timeBadge.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21"><g class="solar"><circle cx="12" cy="12" r="5" fill="#ffdd70"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" stroke="#fff4af" stroke-width="2" stroke-linecap="round"/></g><g class="lunar"><path fill="#d5faff" d="M14 2A10 10 0 1 0 22 15A9 9 0 0 1 14 2Z"/><path fill="#fff4b6" d="M18 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/></g></svg><span></span>'
+$('perf').after(timeBadge)
+theme.textContent+=`
+#timeBadge{position:absolute;left:12px;top:49px;display:flex;gap:5px;align-items:center;padding:4px 10px 4px 6px;border-radius:20px;border:1px solid #94eeff9c;background:linear-gradient(#117fa1,#034361);color:white;font:bold 13px Arial;box-shadow:0 2px 6px #00263c66;cursor:pointer}
+#timeBadge:hover,#timeBadge:focus-visible{border-color:white;filter:brightness(1.18)}
+#timeBadge.night{background:linear-gradient(#36477f,#101f48)}
+#timeBadge g{transform-origin:center;transition:opacity .45s}
+#timeBadge .solar{animation:reefOrbit 20s linear infinite}
+#timeBadge .lunar{animation:reefRock 3s ease-in-out infinite alternate}
+#timeBadge.night .solar,#timeBadge:not(.night) .lunar{opacity:0}
+@keyframes reefOrbit{to{transform:rotate(360deg)}}
+@keyframes reefRock{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@media(prefers-reduced-motion:reduce){#timeBadge g{animation:none;transition:none}}
+`
+let fixedPhase=null,shownPhase=null,shownNight=null
+const autoTime=document.createElement('input')
+autoTime.type='checkbox';autoTime.checked=true;autoTime.id='autoTime'
+function setTimeMode(phase){
+ fixedPhase=phase
+ autoTime.checked=phase===null
+}
+timeBadge.onclick=()=>setTimeMode((fixedPhase===null?shownNight:fixedPhase===Math.PI)?0:Math.PI)
+queueMicrotask(()=>{
+ const row=document.createElement('label')
+ row.append('Automatic day/night cycle',autoTime)
+ $('graphicsRows').append(row)
+ autoTime.onchange=()=>setTimeMode(autoTime.checked?null:shownNight?Math.PI:0)
+ $('defaults').addEventListener('click',()=>setTimeMode(null))
+})
+function localPhase(secs,dt){
+ const tau=2*Math.PI,target=fixedPhase??(secs%1200/1200*tau)
+ if(shownPhase===null)shownPhase=target
+ const delta=(target-shownPhase+tau*1.5)%tau-Math.PI
+ const step=Math.max(0,dt)*2.6
+ shownPhase=Math.abs(delta)<=step?target:(shownPhase+Math.sign(delta)*step+tau)%tau
+ const night=Math.cos(shownPhase)<0
+ if(night!==shownNight){
+  shownNight=night
+  timeBadge.classList.toggle('night',night)
+  timeBadge.lastChild.textContent=night?'Night':'Day'
+  timeBadge.title='Switch to '+(night?'day':'night')+' for your view. Restore automatic time in Settings.'
+  timeBadge.setAttribute('aria-label',(night?'Night. Switch to day':'Day. Switch to night'))
+ }
+ timeBadge.style.top=gfx.fps?'49px':'16px'
+ return shownPhase
+}
+
 function living(dt){
  const t=waterTime.value,secs=Date.now()/1000
- const phase=secs%1200/1200*Math.PI*2,day=.5+.5*Math.cos(phase),cloudy=Math.pow(.5+.5*Math.sin(secs/33),4)
+ const phase=localPhase(secs,dt),day=.5+.5*Math.cos(phase),cloudy=Math.pow(.5+.5*Math.sin(secs/33),4)
  light.intensity=(.29+1.65*day)*(1-.34*cloudy)
  light.position.set(-4+8*Math.sin(phase),7+day*5,4)
  skyLight.intensity=.78+day*.8;rim.intensity=.7+.3*(1-day)
