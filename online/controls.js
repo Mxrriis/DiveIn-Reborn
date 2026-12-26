@@ -1,0 +1,159 @@
+const joinNote=document.createElement('small')
+joinNote.id='joinNote'
+joinNote.textContent='Use a nickname. Admins can see names and times for the latest 500 joins.'
+$('login').append(joinNote)
+const pads=document.createElement('div')
+pads.id='pads'
+pads.innerHTML='<div id="stick" aria-label="Swim and turn"><i></i></div><div id="depth"><button aria-label="Rise">▲</button><button aria-label="Dive">▼</button></div>'
+hud.append(pads)
+theme.textContent+=`
+#hud{touch-action:none;user-select:none;-webkit-touch-callout:none}
+#hud .panel,#history{touch-action:pan-y}
+#hud #chat{user-select:text;touch-action:manipulation}
+#pads{pointer-events:none;position:absolute;inset:0;--pad:clamp(94px,21vmin,136px)}
+#stick,#depth{position:absolute;bottom:max(73px,env(safe-area-inset-bottom));pointer-events:auto;touch-action:none}
+#stick,#depth button{background:radial-gradient(#034363a8,#036780ba);border:2px solid #bbfff4bf;border-radius:50%;box-shadow:0 3px 8px #01223566,inset 0 1px 5px #87ffff66}
+#stick{left:max(14px,env(safe-area-inset-left));width:var(--pad);height:var(--pad);display:grid;place-items:center}
+#stick i{width:44%;height:44%;border-radius:50%;background:linear-gradient(#ddffff,#39dcca 45%,#038995);box-shadow:0 2px 6px #002638aa;pointer-events:none}
+#depth{right:max(12px,env(safe-area-inset-right));display:grid;gap:8px}
+#depth button{width:49px;height:49px;color:white;font-size:21px;touch-action:none}
+#depth button.held{background:#10a99a}
+#hud.touch #cam{right:50%;transform:translateX(50%);width:min(28vw,130px);bottom:110%}
+#hud.touch #history{bottom:calc(100% + 65px);left:2%;width:68%;max-height:17vh}
+#hud.touch #bar{width:min(100vw,640px)}
+#hud.touch #chat{font-size:16px}
+#hud.touch #tools{width:36%;right:1%}
+#hud.touch #chat{width:54%}
+@media(max-width:550px){
+ #hud.touch #bar{min-height:64px}
+ #hud.touch #tools{width:47%;right:2%;top:32%}
+ #hud.touch #chat{width:42%;left:5%}
+ #hud.touch #tools button{min-height:36px}
+ #hud.touch #cam{width:118px}
+ #hud.touch #history{bottom:calc(100% + 50px);left:3%;width:92%}
+ #hud.touch #stick,#hud.touch #depth{bottom:120px}
+ #hud.touch #history{bottom:236px;pointer-events:auto}
+ #hud.touch #chat:focus{width:89%;z-index:3}
+ #name{font-size:16px}
+}
+#joinNote{position:absolute;top:8px;left:10px;max-width:min(42vw,310px);font:12px/1.35 Arial;color:white;background:#002f49ad;padding:5px 9px;border-radius:8px;pointer-events:none}
+#hud.touch .panel{z-index:10}
+#hud.touch #bar:has(.panel:not([hidden])){z-index:11}
+#hud.touch:has(.panel:not([hidden])) #pads,#hud.touch:has(#chat:focus) #pads{visibility:hidden}
+#visits{border-top:1px solid #71ecee77;padding-top:8px;margin-top:8px;text-align:left}
+#visits summary{cursor:pointer;color:#abfff1;font-weight:bold}
+#visitRows{max-height:28vh;overflow:auto;background:#023549;border-radius:8px;padding:5px}
+#visitRows div{display:flex;justify-content:space-between;gap:6px;padding:4px;font-size:13px;border-bottom:1px solid #ffffff20;overflow-wrap:anywhere}
+#visitRows time{white-space:nowrap;color:#a6e7ec}
+`
+let padTurn=0,padGo=0
+const padInputs=new Map(),stick=$('stick'),thumb=stick.firstChild
+function padUp(){return Number(padInputs.has(1))-Number(padInputs.has(-1))}
+function diveAim(){
+ if(drag?.mask!==2)return 0
+ const diff=(drag.startY-drag.y)*.006
+ return Math.sign(diff)*Math.min(1,Math.max(0,Math.abs(diff)-.04)*2.5)
+}
+function releasePad(k){
+ const a=padInputs.get(k)
+ if(!a)return
+ padInputs.delete(k)
+ a.el.classList.remove('held')
+ if(!k){padTurn=padGo=0;thumb.style.transform=''}
+ if(a.el.hasPointerCapture(a.id))a.el.releasePointerCapture(a.id)
+}
+function clearPads(){for(const k of padInputs.keys())releasePad(k)}
+for(const [el,k] of [[stick,0],[$('depth').firstChild,1],[$('depth').lastChild,-1]]){
+ function move(e){
+  if(k||padInputs.get(k)?.id!==e.pointerId)return
+  const r=el.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
+  const scale=Math.max(r.width*.3,Math.hypot(x,y))
+  padTurn=Math.abs(x/scale)<.15?0:-x/scale
+  padGo=Math.abs(y/scale)<.15?0:-y/scale
+  thumb.style.transform='translate('+x/scale*r.width*.29+'px,'+y/scale*r.width*.29+'px)'
+ }
+ el.onpointerdown=e=>{
+  if(!ready||padInputs.has(k)||e.button!==0)return
+  e.preventDefault();el.setPointerCapture(e.pointerId)
+  padInputs.set(k,{id:e.pointerId,el});el.classList.add('held');move(e)
+ }
+ el.onpointermove=move
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(padInputs.get(k)?.id===e.pointerId)releasePad(k)}
+}
+function controlOption(text,id,checked,apply){
+ const label=document.createElement('label'),box=document.createElement('input')
+ box.type='checkbox';box.id=id;box.checked=checked;box.onchange=()=>apply(box.checked)
+ label.append(text,box);$('graphicsRows').append(label);apply(checked);return box
+}
+controlOption('Touch controls','mobileControls',matchMedia('(pointer:coarse)').matches,on=>{
+ clearPads();hud.classList.toggle('touch',on);pads.hidden=!on
+})
+const gameMode=controlOption('Game mode','gameMode',true,()=>{})
+const gameKeys=new Set(['KeyW','KeyS','KeyA','KeyD','KeyC','KeyH','Space','ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'])
+window.addEventListener('keydown',e=>{
+ if(!ready||mod.open||settings.open||e.target=== $('chat')||e.target.closest?.('input,textarea,select,[contenteditable]'))return
+ if(e.altKey||e.ctrlKey||e.metaKey||e.key==='Tab'||e.key==='ContextMenu'||e.key==='F10'){
+  stopInput()
+  if(gameMode.checked&&(e.key==='ContextMenu'||e.key==='F10'||e.key==='Alt'||e.ctrlKey&&gameKeys.has(e.code)&&e.code!=='KeyW'))e.preventDefault()
+  e.stopPropagation();return
+ }
+ if(gameMode.checked&&gameKeys.has(e.code))e.preventDefault()
+},true)
+window.addEventListener('keyup',e=>{
+ if(!e.shiftKey){keys.ShiftLeft=0;keys.ShiftRight=0}
+ if(gameMode.checked&&ready&&e.key==='Alt'&&!mod.open&&!settings.open)e.preventDefault()
+},true)
+window.addEventListener('focus',()=>{if(ready)stopInput()})
+window.addEventListener('pointermove',e=>{
+ if(ready&&e.pointerType==='mouse'&&!e.shiftKey){keys.ShiftLeft=keys.ShiftRight=0}
+},true)
+window.addEventListener('mouseup',e=>{
+ if(drag&&e.button===2&&drag.mask===2)endDrag()
+},true)
+window.addEventListener('pointercancel',stopInput,true)
+window.addEventListener('pointerdown',e=>{
+ if(!ready)return
+ if(!e.shiftKey){keys.ShiftLeft=keys.ShiftRight=0}
+ if(e.target.closest?.('#tools,#settingsOpen,#modOpen,#cam,.panel,dialog,#timeBadge'))stopInput()
+ if(e.pointerType==='mouse'&&e.target===hud&&gameMode.checked&&e.button===2)e.preventDefault()
+},true)
+document.addEventListener('fullscreenchange',stopInput)
+document.addEventListener('pointerlockchange',stopInput)
+document.addEventListener('freeze',stopInput)
+document.addEventListener('mouseout',e=>{if(!e.relatedTarget&&ready&&!e.buttons)stopInput()})
+window.addEventListener('mousemove',e=>{if(drag&&drag.mask===2&&!(e.buttons&2))endDrag()})
+$('help').append(document.createElement('br'),'Right-drag to steer and change depth. Left-drag to look around. On touchscreens use the stick to swim and turn, the arrows to rise or dive, and drag the water to look around.')
+
+// Only attach the history panel during an authenticated moderation session.
+const visits=document.createElement('details')
+visits.id='visits'
+visits.innerHTML='<summary>Join history</summary><p role="status"></p><div id="visitRows"></div><button type="button">Refresh</button><button type="button">Older joins</button>'
+const [refreshVisits,olderVisits]=visits.querySelectorAll('button')
+let visitRequest=0,visitBefore
+async function showVisits(before){
+ if(!mod.open||!me.owner||!visits.open)return
+ const request=++visitRequest,caption=visits.querySelector('p'),rows=visits.querySelector('#visitRows')
+ caption.textContent='Loading joins…';olderVisits.hidden=true
+ try{
+  const res=await api('/joins',{before}),data=await res.json()
+  if(request!==visitRequest||!me.owner||!mod.open||!visits.open)return
+  if(!res.ok||!Array.isArray(data.rows))throw Error()
+  caption.textContent=data.total+' sessions since logging began · latest 500 retained · local time'
+  rows.replaceChildren()
+  for(const entry of data.rows){
+   const row=document.createElement('div'),nick=document.createElement('bdi'),time=document.createElement('time')
+   nick.textContent=entry.name
+   time.textContent=new Date(entry.at).toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'})
+   row.append(nick,time);rows.append(row)
+  }
+  rows.scrollTop=0;visitBefore=data.rows.at(-1)?.seq;olderVisits.hidden=!data.more
+ }catch{if(request===visitRequest)caption.textContent='Unable to load join history. Try Refresh.'}
+}
+visits.ontoggle=()=>{if(visits.open)showVisits()}
+refreshVisits.onclick=()=>showVisits()
+olderVisits.onclick=()=>showVisits(visitBefore)
+
+mod.addEventListener('close',()=>{
+ visitRequest++;visits.open=false;visits.remove()
+ visits.querySelector('#visitRows').replaceChildren();visits.querySelector('p').textContent=''
+})

@@ -16,6 +16,12 @@ module.exports=(s,read)=>{
  hook('let el=document.createElement(\'div\'),h=$(\'history\');',"let el=document.createElement('div'),h=$('history'),bottom=h.scrollHeight-h.clientHeight-h.scrollTop<12;")
  hook("h.scrollTop=h.scrollHeight","if(bottom)h.scrollTop=h.scrollHeight")
  hook("n.textContent=name+': ';","n.textContent=name+': ';n.style.color='#'+([me,...peers.values()].find(x=>x.name===name)?.look||defaultLook).slice(3,9);")
+ hook('mod.showModal();','if(me.owner)mod.append(visits);mod.showModal();')
+ hook('endDrag();mouseYaw=mousePitch=0;', 'clearPads();endDrag();mouseYaw=mousePitch=0;')
+ hook('orbit+=yaw;pitch+=tilt','if(drag?.mask===2){angle+=yaw;orbit*=Math.exp(-dt*12)}else orbit+=yaw;pitch+=tilt')
+ hook('const d=drag;drag=null','const d=drag;if(d?.mask===2){angle+=mouseYaw;pitch+=mousePitch;mouseYaw=mousePitch=0}drag=null')
+ hook('drag={id:e.pointerId','drag={startY:e.clientY,id:e.pointerId')
+ hook('if(go&&!drag)orbit', 'turn=turn||padTurn;go=go||padGo;up=up||padUp()||diveAim();if(go&&!drag)orbit')
  hook("if(go&&!drag)",";[go,up]=steer(go,up,turn,dt);if(go&&!drag)")
  hook("updateWater(dt);r.render(scene,camera)","updateWater(dt);living(dt);renderOcean()")
  hook('reset();ready=true;', 'installReef();for(const root of [world,c.scene,reefLife]){root.scale.setScalar(reefScale);root.updateMatrixWorld(true)}reset();ready=true;')
@@ -44,7 +50,7 @@ module.exports=(s,read)=>{
  hook('r.setAnimationLoop(()=>{', 'r.setAnimationLoop(()=>{const nowDraw=performance.now(),interval=1000/gfx.limit;if(ready&&gfx.limit){if(nowDraw-lastDraw<interval-.5)return;lastDraw+=Math.floor((nowDraw-lastDraw+.5)/interval)*interval}else lastDraw=nowDraw;')
  hook('q.project(camera);a.tag.hidden=', 'const obscured=a!==me&&hideDistantTag(a,q);q.project(camera);a.tag.hidden=obscured||')
  hook('function welcome(){',"function welcome(){currentPlace=candidate='';place.textContent='';")
- return s+'\n'+['social.js','looks.js','reef.js','crabs.js','lagoon.js','backreef.js','graphics.js','skylight.js','giants.js','post.js'].map(read).join('\n')
+ return s+'\n'+['social.js','looks.js','reef.js','crabs.js','lagoon.js','backreef.js','graphics.js','skylight.js','giants.js','post.js','controls.js'].map(read).join('\n')
 }
 
 
