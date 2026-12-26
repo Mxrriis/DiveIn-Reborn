@@ -328,13 +328,16 @@ document.querySelector('#login form').onsubmit=e=>{
  authenticate(name)
 }
 
-function publish(msg=''){if(ready)channel.postMessage({id,zone,msg,name:me.name,eye,style:me.style,i:me.index,p:p.toArray(),angle,swim})}
+function publish(msg=''){if(ready)channel.postMessage({id,zone,msg,name:me.name,eye,style:me.style,i:me.index,p:p.toArray(),fast:!!me.fast&&swim,angle,swim})}
 setInterval(publish,100);onpagehide=()=>{if(remote&&token)api('/logout',{}).catch(()=>{});else channel.postMessage({id,bye:true})}
 function remove(k){let a=peers.get(k);if(a){scene.remove(a.root);a.tag.remove();peers.delete(k)}}
 channel.onmessage=({data:d})=>{if(d.id==id)return;if(d.bye)online.delete(d.id);else online.set(d.id,Date.now());if(!ready||d.bye||d.zone!=zone)return remove(d.id)
  let a=peers.get(d.id);if(!a){a=player(d.name);peers.set(d.id,a);applySocial(a);a.root.position.fromArray(d.p);if(id>d.id&&p.distanceTo(a.root.position)<.2)p.z+=1.55}
- if(Number.isInteger(d.eye)&&d.eye>=0&&d.eye<17&&d.eye!==a.eye){a.eye=d.eye;paint(a)}if(Array.isArray(d.style)&&d.style.length==5&&d.style.every(c=>/^#[0-9a-f]{6}$/i.test(c))&&String(a.style)!=String(d.style)){a.style=d.style;paint(a)}a.owner=remote&&d.owner===true;if(a.name!==d.name){a.name=d.name;applySocial(a)}a.time=Date.now();a.dest=new V(...d.p);a.root.rotation.y=d.angle;a.swim=d.swim;if(d.i!=a.index||(d.i===5&&male(a)!==(a.variant==="merman")))dress(a,d.i);if(d.msg&&!a.quiet)say(a,d.msg)}
-function tick(a,dt){if(a.blocked)return;animate(a,a.swim);a.mixer?.update(dt);a.label.textContent=(a.owner?'★ ':'')+a.name;a.tag.style.color=a.owner?'#ffdf67':'';let q=a.root.position.clone();q.y+=[.51,.72,.92,.78,.62,1.18][a.index];q.project(camera);a.tag.hidden=q.z>1||q.z< -1;a.tag.style.left=(q.x+1)*50+'%';a.tag.style.top=(1-q.y)*50+'%'}
+ if(Number.isInteger(d.eye)&&d.eye>=0&&d.eye<17&&d.eye!==a.eye){a.eye=d.eye;paint(a)}if(Array.isArray(d.style)&&d.style.length==5&&d.style.every(c=>/^#[0-9a-f]{6}$/i.test(c))&&String(a.style)!=String(d.style)){a.style=d.style;paint(a)}a.owner=remote&&d.owner===true;if(a.name!==d.name){a.name=d.name;applySocial(a)}a.time=Date.now();a.dest=new V(...d.p);a.root.rotation.y=d.angle;a.swim=d.swim;a.fast=d.fast===true;if(d.i!=a.index||(d.i===5&&male(a)!==(a.variant==="merman")))dress(a,d.i);if(d.msg&&!a.quiet)say(a,d.msg)}
+function tick(a,dt){if(a.blocked)return;animate(a,a.swim)
+ const targetRate=a.fast?1.5:1
+ a.strokeRate=a.swim?T.MathUtils.lerp(a.strokeRate||1,targetRate,1-Math.exp(-dt*12)):1
+ a.mixer?.update(dt*a.strokeRate);a.label.textContent=(a.owner?'★ ':'')+a.name;a.tag.style.color=a.owner?'#ffdf67':'';let q=a.root.position.clone();q.y+=[.51,.72,.92,.78,.62,1.18][a.index];q.project(camera);a.tag.hidden=q.z>1||q.z< -1;a.tag.style.left=(q.x+1)*50+'%';a.tag.style.top=(1-q.y)*50+'%'}
 // Water refracts sunlight across opaque scenery in world space.
 const waterTime={value:0}
 function sunlight(mat,key,f){
@@ -435,9 +438,9 @@ function step(dt){
  updateMouse(dt)
  let axis=(a,b)=>Number(!!keys[a])-Number(!!keys[b]),turn=axis('KeyA','KeyD')||axis('ArrowLeft','ArrowRight'),go=axis('KeyW','KeyS')||axis('ArrowUp','ArrowDown'),up=keys.KeyC?-1:0,reef=zone=='sea_world'
  if(go&&!drag)orbit*=Math.exp(-dt*3);angle+=turn*dt*Math.PI/2;me.root.rotation.y=angle
- let max=reef?5:15,boost=go&&(keys.ShiftLeft||keys.ShiftRight)?1.3:1,cap=max*boost;speed=T.MathUtils.clamp(speed+dt*10*boost*go,-cap,cap);if(!go)speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*40)
+ let max=reef?5:15,boost=go&&(keys.ShiftLeft||keys.ShiftRight)?1.5:1,cap=max*boost;speed=T.MathUtils.clamp(speed+dt*10*boost*go,-cap,cap);if(!go)speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*40)
  let v=new V(-Math.sin(angle)*speed,up*max*.78,-Math.cos(angle)*speed),length=v.length()*dt
- me.swim=swim=length>.001
+ me.swim=swim=length>.001;me.fast=swim&&boost>1
  if(swim){ray.set(p,v.normalize());ray.far=length+.4;let hit=ray.intersectObjects(colliders,false)[0];if(hit){let n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);v.addScaledVector(n,-n.dot(v))}p.addScaledVector(v,length)}
  p.y=T.MathUtils.clamp(p.y,reef?-5:-120,25);p.x=T.MathUtils.clamp(p.x,reef?-90:-180,reef?100:180);p.z=T.MathUtils.clamp(p.z,reef?-95:-100,reef?95:44)
  let dir=new V(Math.sin(angle+orbit)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle+orbit)*Math.cos(pitch))

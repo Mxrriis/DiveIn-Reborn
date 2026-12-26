@@ -42,7 +42,7 @@ DiveIn Reborn is an independent revival by **MXRRIS**. The project preserves the
 | --- | --- |
 | W / S or ↑ / ↓ | Swim forward or backward |
 | A / D or ← / → | Turn |
-| Hold Shift while swimming | Swim 30% faster |
+| Hold Shift while swimming | Swim 50% faster with quicker strokes |
 | C | Dive |
 | Right-drag | Aim up, down or sideways, then swim forward to follow your aim |
 | Left-drag | Look around |
