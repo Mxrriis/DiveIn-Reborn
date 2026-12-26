@@ -12,7 +12,7 @@ export class Reef extends DurableObject{
   super(ctx,env)
   this.env=env;this.ctx=ctx;this.users=new Map();this.retired=new WeakSet()
   for(const w of ctx.getWebSockets()){const d=w.deserializeAttachment();if(d)this.users.set(w,d)}
-  ctx.blockConcurrencyWhile(async()=>{this.bans=new Set(await ctx.storage.get('bans')||[])})
+  ctx.blockConcurrencyWhile(async()=>{this.bans=new Set(await ctx.storage.get('bans')||[]);this.joinTotal=Number(await ctx.storage.get('joinTotal'))||0})
  }
  fetch(){
   if(this.ctx.getWebSockets().length>=80)return new Response('Busy',{status:503})
@@ -112,12 +112,26 @@ export class Reef extends DurableObject{
    }
    if(!u.state)for(const other of this.users.values())if(other.state&&!other.hidden&&other!==u)send(w,{data:other.state})
    const look=typeof d.look==='string'&&/^[0-5][0-3][0-3][a-f0-9]{12}$/i.test(d.look)?d.look:'00065ff68000000'
+   // Record only the first valid world entry on a connection. Keep a bounded ring.
+   if(!u.counted){
+    u.counted=true
+    const seq=++this.joinTotal
+    this.ctx.storage.put({joinTotal:seq,['join:'+seq%500]:{seq,name:u.name,at:now}})
+   }
    u.state={look,typing:d.typing===true&&!msg&&!(u.muted>now),afk:d.afk===true,id:u.id,name:u.name,owner:u.owner,i:d.i,zone:d.zone,eye:Number.isInteger(d.eye)&&d.eye>=0&&d.eye<17?d.eye:0,style:d.style,p:d.p,angle:d.angle,swim:!!d.swim}
    w.serializeAttachment(u)
    if(!u.hidden)this.broadcast({...u.state,msg},w)
    return
   }
   if(!u.owner)return reply('Owner only.',403)
+  if(path==='/joins'){
+   const total=this.joinTotal
+   const end=Number.isSafeInteger(d.before)?Math.min(total,d.before-1):total
+   const ids=[]
+   for(let i=end;i>Math.max(0,total-500)&&ids.length<50;i--)ids.push('join:'+i%500)
+   const records=ids.length?await this.ctx.storage.get(ids):new Map()
+   return reply({total,rows:ids.map(k=>records.get(k)).filter(Boolean),more:end-ids.length>Math.max(0,total-500)})
+  }
   if(path==='/restart'&&d.confirm===true){
    this.users.clear()
    for(const sock of this.ctx.getWebSockets()){
