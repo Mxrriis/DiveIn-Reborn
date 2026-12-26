@@ -21,12 +21,12 @@ guide.innerHTML=`<svg viewBox="0 0 900 600" aria-hidden="true">
 <linearGradient id="wake"><stop stop-color="#eaffff" stop-opacity="0"/><stop offset=".75" stop-color="#c5ffff"/><stop offset="1" stop-color="#bcffff" stop-opacity="0"/></linearGradient>
 <filter id="wakeBlur" x="-25%" y="-100%" width="150%" height="300%"><feGaussianBlur stdDeviation="3"/></filter>
 <g id="guideWake" fill="url(#wake)" filter="url(#wakeBlur)" opacity=".8"><ellipse cx="-105" cy="-53" rx="132" ry="5"/><ellipse cx="-156" cy="0" rx="130" ry="4"/><ellipse cx="-85" cy="54" rx="152" ry="6"/></g>
-<g id="guideKey"><rect x="-41" y="-38" width="82" height="76" rx="14" fill="#0058b0" stroke="#052244" stroke-width="4"/><rect x="-36" y="-33" width="72" height="64" rx="10" stroke="#70e7ff" stroke-width="2" fill="url(#keyBlue)"/><path d="M-25 1L0-24 25 1V14L6-3V24H-6V-3L-25 14Z" fill="white" stroke="#175ba2" stroke-width="2" stroke-linejoin="round"/></g>
+<g id="guideKey"><rect x="-41" y="-38" width="82" height="76" rx="14" fill="#0058b0" stroke="#052244" stroke-width="4"/><rect x="-36" y="-33" width="72" height="64" rx="10" stroke="#70e7ff" stroke-width="2" fill="url(#keyBlue)"/></g>
 <path id="guideEquals" d="M-35-20H35V-6H-35Z M-35 6H35V20H-35Z" fill="white" stroke="#103552" stroke-width="3" stroke-linejoin="round"/>
 </defs>
 <g transform="translate(672 165)"><g class="glide"><use href="#guideWake"/></g></g>
 <g transform="translate(672 421) rotate(-33)"><g class="glide"><use href="#guideWake"/></g></g>
-${touchGuide?`<g transform="translate(178 162)" stroke="#08446b" stroke-width="4"><circle r="82" fill="#148bbc"/><circle r="72" fill="url(#shellBlue)"/><circle cy="-27" r="37" fill="url(#keyBlue)"/><path d="M-16-30L0-46 16-30H6V-12H-6V-30Z" fill="white" stroke-width="2"/></g>`:`<use href="#guideKey" transform="translate(178 110)"/><use href="#guideKey" transform="translate(88 193) rotate(-90)"/><use href="#guideKey" transform="translate(178 193) rotate(180)"/><use href="#guideKey" transform="translate(268 193) rotate(90)"/>`}
+${touchGuide?`<g transform="translate(178 162)" stroke="#08446b" stroke-width="4"><circle r="82" fill="#148bbc"/><circle r="72" fill="url(#shellBlue)"/><circle cy="-27" r="37" fill="url(#keyBlue)"/><path d="M-16-30L0-46 16-30H6V-12H-6V-30Z" fill="white" stroke-width="2"/></g>`:`<g transform="translate(178 110)"><use href="#guideKey"/><text y="15" font-family="Arial" font-weight="900" font-size="48" text-anchor="middle" fill="white" stroke="#1464a3" stroke-width="3" paint-order="stroke">W</text></g><g transform="translate(88 193)"><use href="#guideKey"/><text y="15" font-family="Arial" font-weight="900" font-size="48" text-anchor="middle" fill="white" stroke="#1464a3" stroke-width="3" paint-order="stroke">A</text></g><g transform="translate(178 193)"><use href="#guideKey"/><text y="15" font-family="Arial" font-weight="900" font-size="48" text-anchor="middle" fill="white" stroke="#1464a3" stroke-width="3" paint-order="stroke">S</text></g><g transform="translate(268 193)"><use href="#guideKey"/><text y="15" font-family="Arial" font-weight="900" font-size="48" text-anchor="middle" fill="white" stroke="#1464a3" stroke-width="3" paint-order="stroke">D</text></g>`}
 <use href="#guideEquals" transform="translate(389 165)"/><use href="#guideEquals" transform="translate(389 421)"/>
 ${touchGuide?`<g transform="translate(178 440)" stroke="#08446b" stroke-width="4"><circle cy="-37" r="47" fill="#86ffff80" stroke="white"/><circle cy="-37" r="33" fill="#66efff"/><path d="M-13 12V-39Q0-60 13-39V-1Q33-10 39 5Q63 3 65 21L59 75H-7L-52 20Q-56 2-38 6L-13 26Z" fill="white" stroke-linejoin="round"/><path d="M-80-37H-54M54-37H80M-66-52L-83-37-66-22M66-52L83-37 66-22" fill="none" stroke="white" stroke-width="8"/></g>`:`<g transform="translate(178 440) rotate(-32)" stroke="#063761" stroke-width="3">
 <rect x="-68" y="-95" width="136" height="190" rx="62" fill="url(#shellBlue)"/>
@@ -68,10 +68,11 @@ function drawGuide(dt){
 function hideGuide(){clearTimeout(guideTimer);guide.hidden=guideWater.hidden=true}
 function finishGuide(){
  if(stage!=='guide')return
- hideGuide();stage='picker';$('chooser').hidden=false
+ hideGuide();join()
 }
 function startGuide(){
- showCharacters();$('chooser').hidden=true;stage='guide'
+ if(stage!=='picker')return
+ $('chooser').hidden=true;stage='guide'
  guide.hidden=guideWater.hidden=false
  guide.querySelector('button').textContent='Loading…'
  lessonReady??=prepareLesson().catch(()=>{lessonReady=null})
