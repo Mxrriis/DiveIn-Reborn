@@ -157,3 +157,56 @@ sourceLink.textContent='GitHub ↗'
 sourceLink.style.cssText='position:absolute;z-index:5;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));padding:8px 15px;border:1px solid #d5ffffb5;background:linear-gradient(#106f94e8,#033e61ed);border-radius:20px;box-shadow:0 2px 6px #002a4655;color:white;font:bold 15px Trebuchet MS,Arial;text-decoration:none'
 $('login').append(sourceLink)
 $('help').append(document.createElement('br'),'Use a nickname. Admins can see names and times for the latest 500 joins.')
+
+const siteFoot=document.createElement('nav'),siteInfo=document.createElement('dialog')
+siteFoot.id='siteFoot';siteInfo.id='siteInfo'
+siteFoot.setAttribute('aria-label','Site information')
+siteInfo.setAttribute('aria-labelledby','infoHeading')
+siteFoot.innerHTML='<small>Revival code &copy; 2026 MXRRIS and contributors</small>'
+siteInfo.innerHTML='<div><h2 id="infoHeading"></h2><button type="button" aria-label="Close information">&times;</button></div><article></article>'
+$('login').append(siteFoot);document.body.append(siteInfo)
+theme.textContent+=`
+#siteFoot{position:absolute;inset:auto 0 0;z-index:6;display:flex;justify-content:center;align-items:center;gap:clamp(12px,2.4vw,36px);padding:0 10px env(safe-area-inset-bottom);background:linear-gradient(#023958cf,#012943ee);border-top:1px solid #afffff50;color:#c4eaf3;font:14px 'Trebuchet MS',Arial}
+#siteFoot small{font-size:12px}
+#siteFoot button{box-shadow:none;border-radius:0;font:inherit;font-weight:bold;background:none;border:0;color:#eeffff;padding:12px 0;cursor:pointer}
+#siteFoot button:hover,#siteFoot button:focus-visible{color:#ffeb9c;text-decoration:underline}
+#login #credit{bottom:calc(58px + env(safe-area-inset-bottom))}
+#siteInfo{margin:auto;box-sizing:border-box;width:min(460px,92vw);max-height:85dvh;overflow:auto;background:linear-gradient(155deg,#086a88,#032d4b 85%);border:2px solid #94eeff;border-radius:20px;box-shadow:0 14px 60px #00153288;color:#efffff;font:16px/1.5 'Trebuchet MS',Arial;text-align:left;padding:20px}
+#siteInfo::backdrop{background:#002438ad}
+#siteInfo>div{display:flex;align-items:center;justify-content:space-between}
+#siteInfo h2{color:#a6fff0;margin:0;font-size:23px}
+#siteInfo button{font:24px/1 Arial;border:1px solid #95f5ff;border-radius:50%;width:36px;height:36px;background:#064264;color:white;cursor:pointer}
+#siteInfo p{margin:12px 0 0}
+#siteInfo a{color:#fff3ac}
+@media(max-width:680px){
+ #siteFoot{flex-wrap:wrap;column-gap:18px;row-gap:0;font-size:13px}
+ #siteFoot small{order:1;width:100%;text-align:center;padding-bottom:7px;font-size:11px}
+ #siteFoot button{padding:10px 0 5px}
+ #login #credit{bottom:calc(72px + env(safe-area-inset-bottom))}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #login #credit{top:52px;bottom:auto;font-size:10px}
+ @media(max-width:680px){#siteFoot small{display:none}}
+ #siteFoot button{padding:7px 0}
+}
+`
+const aboutPages={
+ 'About & Credits':`<p>DiveIn Reborn is a free, unofficial fan revival by MXRRIS. The SwitchIn.net team at Sanity Check Entertainment Inc. created the original DiveIn in 2008.</p><p>This independent project has no official affiliation with the original creators. Original artwork, models and third-party software remain subject to their own rights and licenses.</p><p><a href="${sourceLink.href}/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">Full credits</a> &middot; <a href="${sourceLink.href}/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Community license</a></p>`,
+ 'Privacy':`<p>Choose a nickname that does not identify you. Other swimmers can see your name, character, movement and public chat. Whispers go through the game server to the selected player.</p><p>For traffic counts, the server records the most recent 500 joins by nickname and time. Only admins can view this list. Each new join replaces the oldest entry once the list is full. A running total remains.</p><p>Banned names stay on the server until unbanned. Reports go to online admins. This browser saves your appearance, graphics preferences and mute and block lists. Clear site data to remove them.</p><p>Cloudflare hosts the game and processes connection data. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare privacy policy</a></p>`,
+ 'Chat Rules':`<p>Keep the reef friendly. No harassment, hate speech, sexual content, spam or impersonation.</p><p>Keep real names, addresses, passwords and contact details private, including in whispers.</p><p>Click a swimmer or their name to mute, block or report them. Reports reach online admins. Admins may warn, mute, disconnect or ban players who break the rules.</p>`
+}
+for(const [title,content] of Object.entries(aboutPages)){
+ const link=document.createElement('button')
+ link.type='button';link.textContent=title
+ link.onclick=()=>{
+  $('infoHeading').textContent=title
+  siteInfo.querySelector('article').innerHTML=content
+  siteInfo.showModal();siteInfo.scrollTop=0
+ }
+ siteFoot.append(link)
+}
+siteInfo.querySelector('button').onclick=()=>siteInfo.close()
+siteInfo.onclick=e=>{
+ const b=siteInfo.getBoundingClientRect()
+ if(e.target===siteInfo&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))siteInfo.close()
+}
