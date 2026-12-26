@@ -118,7 +118,7 @@ export class Reef extends DurableObject{
     const seq=++this.joinTotal
     this.ctx.storage.put({joinTotal:seq,['join:'+seq%500]:{seq,name:u.name,at:now}})
    }
-   u.state={look,typing:d.typing===true&&!msg&&!(u.muted>now),afk:d.afk===true,id:u.id,name:u.name,owner:u.owner,i:d.i,zone:d.zone,eye:Number.isInteger(d.eye)&&d.eye>=0&&d.eye<17?d.eye:0,style:d.style,p:d.p,angle:d.angle,tilt:Number.isFinite(d.tilt)?Math.max(-1.25,Math.min(1.25,d.tilt)):0,swim:!!d.swim}
+   u.state={look,typing:d.typing===true&&!msg&&!(u.muted>now),afk:d.afk===true,id:u.id,name:u.name,owner:u.owner,i:d.i,zone:d.zone,eye:Number.isInteger(d.eye)&&d.eye>=0&&d.eye<17?d.eye:0,style:d.style,p:d.p,angle:d.angle,tilt:Number.isFinite(d.tilt)?Math.max(-1.25,Math.min(1.25,d.tilt)):0,swim:!!d.swim,fast:!!d.swim&&d.fast===true}
    w.serializeAttachment(u)
    if(!u.hidden)this.broadcast({...u.state,msg},w)
    return
