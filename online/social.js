@@ -140,7 +140,7 @@ hud.addEventListener('pointerup',e=>{
 })
 
 addEventListener('keydown',e=>{
- if(following&&e.target!==$('chat')&&/^(Key[WASDC]|Arrow\w+|Space|ShiftLeft|ShiftRight)$/.test(e.code))stopFollow.click()
+ if(following&&e.target!==$('chat')&&/^(Key[WASDC]|Arrow\w+)$/.test(e.code))stopFollow.click()
 })
 
 function appendChat(el,text){
