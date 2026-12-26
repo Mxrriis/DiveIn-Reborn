@@ -161,9 +161,9 @@ function hideDistantTag(a,head){
  const fade=T.MathUtils.clamp((15-distance)/8,0,1)
  a.bubble.style.opacity=fade
  a.bubble.hidden=fade===0
- a.tag.style.opacity=T.MathUtils.clamp((20-distance)/5,0,1)
+ a.tag.style.opacity=T.MathUtils.clamp((60-distance)/15,0,1)
  a.label.classList.toggle('typing',fade>0&&!a.quiet&&a.typing>Date.now())
- if(distance>=20)return true
+ if(distance>=60)return true
  const now=performance.now()
  if(!a.sightCheck||now>=a.sightCheck){
   sightLine.subVectors(head,camera.position)
