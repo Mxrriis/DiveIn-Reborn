@@ -1,7 +1,3 @@
-const joinNote=document.createElement('small')
-joinNote.id='joinNote'
-joinNote.textContent='Use a nickname. Admins can see names and times for the latest 500 joins.'
-$('login').append(joinNote)
 const pads=document.createElement('div')
 pads.id='pads'
 pads.innerHTML='<div id="stick" aria-label="Swim and turn"><i></i></div><div id="depth"><button aria-label="Rise">▲</button><button aria-label="Dive">▼</button></div>'
@@ -36,7 +32,7 @@ theme.textContent+=`
  #hud.touch #chat:focus{width:89%;z-index:3}
  #name{font-size:16px}
 }
-#joinNote{position:absolute;top:8px;left:10px;max-width:min(42vw,310px);font:12px/1.35 Arial;color:white;background:#002f49ad;padding:5px 9px;border-radius:8px;pointer-events:none}
+
 #hud.touch .panel{z-index:10}
 #hud.touch #bar:has(.panel:not([hidden])){z-index:11}
 #hud.touch:has(.panel:not([hidden])) #pads,#hud.touch:has(#chat:focus) #pads{visibility:hidden}
@@ -49,11 +45,7 @@ theme.textContent+=`
 let padTurn=0,padGo=0
 const padInputs=new Map(),stick=$('stick'),thumb=stick.firstChild
 function padUp(){return Number(padInputs.has(1))-Number(padInputs.has(-1))}
-function diveAim(){
- if(drag?.mask!==2)return 0
- const diff=(drag.startY-drag.y)*.006
- return Math.sign(diff)*Math.min(1,Math.max(0,Math.abs(diff)-.04)*2.5)
-}
+let swimPitch=0
 function releasePad(k){
  const a=padInputs.get(k)
  if(!a)return
@@ -122,7 +114,7 @@ document.addEventListener('pointerlockchange',stopInput)
 document.addEventListener('freeze',stopInput)
 document.addEventListener('mouseout',e=>{if(!e.relatedTarget&&ready&&!e.buttons)stopInput()})
 window.addEventListener('mousemove',e=>{if(drag&&drag.mask===2&&!(e.buttons&2))endDrag()})
-$('help').append(document.createElement('br'),'Right-drag to steer and change depth. Left-drag to look around. On touchscreens use the stick to swim and turn, the arrows to rise or dive, and drag the water to look around.')
+$('help').append(document.createElement('br'),'Right-drag to aim up, down or sideways. Swim forward to follow your aim. Left-drag to look around. On touchscreens use the stick to swim and turn, the arrows to rise or dive, and drag the water to look around.')
 
 // Only attach the history panel during an authenticated moderation session.
 const visits=document.createElement('details')
@@ -157,3 +149,11 @@ mod.addEventListener('close',()=>{
  visitRequest++;visits.open=false;visits.remove()
  visits.querySelector('#visitRows').replaceChildren();visits.querySelector('p').textContent=''
 })
+
+const sourceLink=document.createElement('a')
+sourceLink.href='https://github.com/Mxrriis/DiveIn-Reborn'
+sourceLink.target='_blank';sourceLink.rel='noopener noreferrer'
+sourceLink.textContent='GitHub ↗'
+sourceLink.style.cssText='position:absolute;z-index:5;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));padding:8px 15px;border:1px solid #d5ffffb5;background:linear-gradient(#106f94e8,#033e61ed);border-radius:20px;box-shadow:0 2px 6px #002a4655;color:white;font:bold 15px Trebuchet MS,Arial;text-decoration:none'
+$('login').append(sourceLink)
+$('help').append(document.createElement('br'),'Use a nickname. Admins can see names and times for the latest 500 joins.')
