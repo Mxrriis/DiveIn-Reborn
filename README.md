@@ -42,9 +42,10 @@ DiveIn Reborn is an independent revival by **MXRRIS**. The project preserves the
 | --- | --- |
 | W / S or ↑ / ↓ | Swim forward or backward |
 | A / D or ← / → | Turn |
-| Space | Rise |
-| Shift or C | Dive |
-| Drag with either mouse button | Look around |
+| Hold Shift while swimming | Swim 30% faster |
+| C | Dive |
+| Right-drag | Aim up, down or sideways, then swim forward to follow your aim |
+| Left-drag | Look around |
 | Mouse wheel | Zoom |
 | Enter | Open chat or send a message |
 | Click a swimmer or their name | Whisper, follow, mute, block or report |

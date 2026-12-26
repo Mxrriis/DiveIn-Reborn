@@ -433,9 +433,9 @@ const motes=new T.Points(cloud,new T.PointsMaterial({color:0xbfffff,opacity:.43,
 const glow=new T.PointLight(0xfffaff,7,9);scene.add(glow)
 function step(dt){
  updateMouse(dt)
- let axis=(a,b)=>Number(!!keys[a])-Number(!!keys[b]),turn=axis('KeyA','KeyD')||axis('ArrowLeft','ArrowRight'),go=axis('KeyW','KeyS')||axis('ArrowUp','ArrowDown'),up=Number(!!keys.Space)-Number(!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyC)),reef=zone=='sea_world'
+ let axis=(a,b)=>Number(!!keys[a])-Number(!!keys[b]),turn=axis('KeyA','KeyD')||axis('ArrowLeft','ArrowRight'),go=axis('KeyW','KeyS')||axis('ArrowUp','ArrowDown'),up=keys.KeyC?-1:0,reef=zone=='sea_world'
  if(go&&!drag)orbit*=Math.exp(-dt*3);angle+=turn*dt*Math.PI/2;me.root.rotation.y=angle
- let max=reef?5:15;speed=T.MathUtils.clamp(speed+dt*10*go,-max,max);if(!go)speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*40)
+ let max=reef?5:15,boost=go&&(keys.ShiftLeft||keys.ShiftRight)?1.3:1,cap=max*boost;speed=T.MathUtils.clamp(speed+dt*10*boost*go,-cap,cap);if(!go)speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*40)
  let v=new V(-Math.sin(angle)*speed,up*max*.78,-Math.cos(angle)*speed),length=v.length()*dt
  me.swim=swim=length>.001
  if(swim){ray.set(p,v.normalize());ray.far=length+.4;let hit=ray.intersectObjects(colliders,false)[0];if(hit){let n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);v.addScaledVector(n,-n.dot(v))}p.addScaledVector(v,length)}
