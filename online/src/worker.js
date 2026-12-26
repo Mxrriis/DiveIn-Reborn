@@ -10,7 +10,7 @@ const send=(ws,data)=>{if(ws.readyState===1)try{ws.send(JSON.stringify(data))}ca
 export class Reef extends DurableObject{
  constructor(ctx,env){
   super(ctx,env)
-  this.env=env;this.ctx=ctx;this.users=new Map();this.retired=new WeakSet()
+  this.env=env;this.ctx=ctx;this.users=new Map();this.retired=new WeakSet();this.delivery=new WeakMap()
   for(const w of ctx.getWebSockets()){const d=w.deserializeAttachment();if(d)this.users.set(w,d)}
   ctx.blockConcurrencyWhile(async()=>{this.bans=new Set(await ctx.storage.get('bans')||[]);this.joinTotal=Number(await ctx.storage.get('joinTotal'))||0})
  }
@@ -40,6 +40,15 @@ export class Reef extends DurableObject{
  }
  webSocketClose(w){this.drop(w)}
  webSocketError(w){this.drop(w)}
+ // Permit short bursts for input transitions, with a bounded sustained rate.
+ allowMotion(w,now){
+  this.budgets??=new WeakMap()
+  const b=this.budgets.get(w)||{at:now,left:8}
+  b.left=Math.min(8,b.left+Math.max(0,now-b.at)*.014);b.at=now
+  this.budgets.set(w,b)
+  if(b.left<1)return false
+  b.left--;return true
+ }
  async webSocketMessage(w,raw){
   if(this.retired.has(w))return
   if(typeof raw!=='string'||raw.length>1800)return this.drop(w)
@@ -67,7 +76,7 @@ export class Reef extends DurableObject{
    this.users.set(w,s);w.serializeAttachment(s)
    if(await this.ctx.storage.getAlarm()===null)await this.ctx.storage.setAlarm(s.expires)
    for(const other of this.users.values())if(other.state&&!other.hidden)send(w,{data:other.state})
-   return reply({name:s.name,id:s.id,owner,token:s.id})
+   return reply({name:s.name,id:s.id,owner,motion:2,token:s.id})
   }
   if(now>=u.expires)return this.drop(w,'You were logged out after 5 minutes of inactivity.')
   if(path==='/activity'){
@@ -99,10 +108,40 @@ export class Reef extends DurableObject{
    u.report=now;w.serializeAttachment(u);return reply('Report sent to online admin.')
   }
 
+  if(path==='/m'){
+   const prev=u.state
+   if(!u.compact||!prev||!Array.isArray(d)||d.length!==6||!d.every(Number.isFinite))return
+   const [x,y,z,angle,tilt,flags]=d
+   if(Math.max(Math.abs(x),Math.abs(y),Math.abs(z))>=250||Math.abs(tilt)>1.25||!Number.isInteger(flags)||flags<0||flags>31)return
+   const swim=!!(flags&1),fast=swim&&!!(flags&2),typing=!!(flags&4)&&!(u.muted>now),afk=!!(flags&8)
+   const change=swim!==prev.swim||fast!==prev.fast||typing!==prev.typing||afk!==prev.afk
+   const flush=!!(flags&16)&&!swim
+   if(!change&&!flush&&now-u.last<55)return
+   if(!this.allowMotion(w,now))return
+   u.last=now
+   const next=u.state={...prev,p:[x,y,z],angle,tilt,swim,fast,typing,afk}
+   w.serializeAttachment(u)
+   if(u.hidden)return
+   let deadlines=this.delivery.get(w)
+   if(!deadlines){deadlines=new WeakMap();this.delivery.set(w,deadlines)}
+   const packet=JSON.stringify({m:[u.id,x,y,z,angle,tilt,+swim+2*fast+4*typing+8*afk]})
+   for(const [sock,viewer] of this.users){
+    if(sock===w||!viewer.state||sock.readyState!==1)continue
+    const p=viewer.state.p
+    // Coordinates travel in original map units. Labels use the scaled world.
+    const dist2=((x-p[0])**2+(y-p[1])**2+(z-p[2])**2)*1.56**2
+    const period=dist2<625?100:dist2<3600?200:500
+    const last=deadlines.get(sock)
+    if(!change&&!flush&&last!==undefined&&now-last<period-30)continue
+    deadlines.set(sock,now)
+    try{sock.send(viewer.compact?packet:JSON.stringify({data:next}))}catch{}
+   }
+   return
+  }
   if(path==='/state'){
    if(d.bye){delete u.state;w.serializeAttachment(u);return this.broadcast({id:u.id,bye:true},w)}
    if(d.zone!=='sea_world'||!Array.isArray(d.p)||d.p.length!==3||!d.p.every(x=>Number.isFinite(x)&&Math.abs(x)<250)||!Number.isFinite(d.angle)||!Number.isInteger(d.i)||d.i<0||d.i>5||!Array.isArray(d.style)||d.style.length!==5||!d.style.every(c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)))return
-   if(now-u.last<90&&!d.msg)return
+   if(!d.msg&&!this.allowMotion(w,now))return
    u.last=now
    let msg=typeof d.msg==='string'?d.msg.trim().slice(0,96):''
    if(msg){
@@ -118,6 +157,7 @@ export class Reef extends DurableObject{
     const seq=++this.joinTotal
     this.ctx.storage.put({joinTotal:seq,['join:'+seq%500]:{seq,name:u.name,at:now}})
    }
+   u.compact=d.motion===2
    u.state={look,typing:d.typing===true&&!msg&&!(u.muted>now),afk:d.afk===true,id:u.id,name:u.name,owner:u.owner,i:d.i,zone:d.zone,eye:Number.isInteger(d.eye)&&d.eye>=0&&d.eye<17?d.eye:0,style:d.style,p:d.p,angle:d.angle,tilt:Number.isFinite(d.tilt)?Math.max(-1.25,Math.min(1.25,d.tilt)):0,swim:!!d.swim,fast:!!d.swim&&d.fast===true}
    w.serializeAttachment(u)
    if(!u.hidden)this.broadcast({...u.state,msg},w)
@@ -148,7 +188,7 @@ export class Reef extends DurableObject{
   if(path!='/command'||typeof d.arg!=='string')return reply('Invalid command',400)
   const cmd=d.cmd,arg=d.arg.trim().slice(0,160)
   if(cmd==='announce'){this.broadcast({notice:arg});return reply('Sent.')}
-  if(cmd==='invisible'){u.hidden=!u.hidden;w.serializeAttachment(u);if(u.hidden)this.broadcast({id:u.id,bye:true},w);return reply(u.hidden?'Invisible':'Visible')}
+  if(cmd==='invisible'){u.hidden=!u.hidden;w.serializeAttachment(u);if(u.hidden)this.broadcast({id:u.id,bye:true},w);else if(u.state)this.broadcast(u.state,w);return reply(u.hidden?'Invisible':'Visible')}
   const parts=arg.split(/\s+/),secs=cmd==='mute'&&parts.length>1&&/^\d+$/.test(parts.at(-1))?Number(parts.pop()):60
   const k=key(parts.join(' '))
   if(cmd==='unban'){this.bans.delete(k);await this.ctx.storage.put('bans',[...this.bans]);return reply('Name unbanned.')}
