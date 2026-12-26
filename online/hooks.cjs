@@ -21,6 +21,8 @@ module.exports=(s,read)=>{
  hook('orbit+=yaw;pitch+=tilt','if(drag?.mask===2){angle+=yaw;swimPitch=T.MathUtils.clamp(swimPitch-tilt,-1.25,1.25);orbit*=Math.exp(-dt*12);pitch+=(-swimPitch*.64+.12-pitch)*(1-Math.exp(-dt*10))}else{orbit+=yaw;pitch+=tilt}')
  hook('const d=drag;drag=null','const d=drag;if(d?.mask===2){angle+=mouseYaw;swimPitch=T.MathUtils.clamp(swimPitch-mousePitch,-1.25,1.25);mouseYaw=mousePitch=0}drag=null')
  hook('mousePitch=T.MathUtils.clamp(pitch+', 'if(drag.mask===2)mousePitch+=(e.clientY-drag.y)*.006;else mousePitch=T.MathUtils.clamp(pitch+')
+ hook('me.swim=swim=length>.001','const wasSwimming=me.swim,wasFast=me.fast;me.swim=swim=length>.001')
+ hook('let dir=new V(Math.sin(angle+orbit)', 'if(wasSwimming!==swim||wasFast!==me.fast)publish();let dir=new V(Math.sin(angle+orbit)')
  hook('me.root.rotation.y=angle','me.root.rotation.set(swimPitch,angle,0,"YXZ")')
  hook('speed=0;orbit=.48','speed=0;swimPitch=0;orbit=.48')
  hook('let v=new V(-Math.sin(angle)*speed,up*max*.78,-Math.cos(angle)*speed)', 'const horizontal=speed*Math.cos(swimPitch);let v=new V(-Math.sin(angle)*horizontal,up?up*max*.78:speed*Math.sin(swimPitch),-Math.cos(angle)*horizontal)')

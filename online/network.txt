@@ -31,10 +31,12 @@ function activeInput(e){
 for(const type of ['keydown','keyup','pointerdown','pointermove','pointerup','wheel','input','touchmove'])addEventListener(type,activeInput,{capture:true,passive:true})
 document.addEventListener('visibilitychange',checkIdle)
 addEventListener('pageshow',checkIdle)
-let socket,serial=0,lastSent=0,lastState=''
+let socket,serial=0,lastSent=0,lastState='',lastProfile='',compact=false,settle=false
+const swimmerProfiles=new Map()
 const pendingCalls=new Map()
 function closeSocket(){
  stopIdle()
+ swimmerProfiles.clear();lastState=lastProfile='';compact=settle=false
  const old=socket;socket=null;old?.close()
  for(const done of [...pendingCalls.values()])done(null,503)
 }
@@ -46,11 +48,21 @@ async function api(path,body){
   ws.onmessage=e=>{
    if(socket!==ws)return
    const m=JSON.parse(e.data)
-   if(m.value?.token&&m.status===200)startIdle()
+   if(m.value?.token&&m.status===200){compact=m.value.motion===2;startIdle()}
+   if(m.m){
+    const [key,x,y,z,angle,tilt,flags]=m.m,profile=swimmerProfiles.get(key)
+    if(profile)channel.onmessage({data:{...profile,p:[x,y,z],angle,tilt,swim:!!(flags&1),fast:!!(flags&2),typing:!!(flags&4),afk:!!(flags&8)}})
+    return
+   }
    if(m.q)return pendingCalls.get(m.q)?.(m.value,m.status)
    if(m.whisper)return receiveWhisper(m.whisper)
    if(m.data?.notice){if(ready)line('Owner • '+m.data.notice,'gold');return}
-   if(m.data)channel.onmessage({data:m.data})
+   if(m.data){
+    const {msg,...profile}=m.data
+    if(profile.bye)swimmerProfiles.delete(profile.id)
+    else if(profile.p)swimmerProfiles.set(profile.id,profile)
+    channel.onmessage({data:m.data})
+   }
    if(m.notice)line(m.notice,'red')
    if(m.echo)say(me,m.echo)
    if(m.move)p.fromArray(m.move)
@@ -79,11 +91,29 @@ async function api(path,body){
 }
 const channel={postMessage(body){
  if(!token||socket?.readyState!==1)return
- const now=performance.now(),signature=JSON.stringify(body)
- if(!body.msg&&!body.bye&&signature===lastState&&now-lastSent<15000)return
- if(!body.msg&&!body.bye&&body.swim&&now-lastSent<490)return
- lastState=signature;lastSent=now
- socket.send(JSON.stringify({path:'/state',body}))
+ if(body.bye){
+  lastState=lastProfile='';settle=false
+  socket.send(JSON.stringify({path:'/state',body}));return
+ }
+ const now=performance.now()
+ const profile=JSON.stringify([body.i,body.zone,body.look,body.eye,body.style])
+ const flags=+!!body.swim+2*!!body.fast+4*!!body.typing+8*!!body.afk
+ const motion=[...body.p,body.angle,body.tilt].map(v=>Math.round(v*1000)/1000)
+ motion.push(flags)
+ const signature=JSON.stringify(motion)
+ if(!compact||body.msg||profile!==lastProfile||now-lastSent>=15000){
+  if(!compact&&!body.msg&&profile===lastProfile&&signature===lastState&&now-lastSent<15000)return
+  socket.send(JSON.stringify({path:'/state',body:{...body,motion:2}}))
+  lastProfile=profile;lastSent=now;settle=false
+ }else{
+  // Flush the final camera turn even if a distant viewer skipped its last sample.
+  if(signature===lastState){
+   if(!settle)return
+   motion[5]|=16;settle=false
+  }else settle=!body.swim
+  socket.send(JSON.stringify({path:'/m',body:motion}))
+ }
+ lastState=signature
 }}
 
 const restartButton=document.createElement('button')

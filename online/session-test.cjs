@@ -43,6 +43,35 @@ async function login(name){
  reef.bans.add('banned');await msg(c,'/restart',{confirm:true})
  assert.equal(reef.users.size,0);assert(reef.bans.has('banned'))
  for(const w of [b,c]){assert.match(w.reason,/restarted/);assert.equal(w.data,null)}
- await login('A');assert.equal(reef.users.size,1);console.log('Expiry, activity, permissions, restart, bans and reconnect passed')
+ const mover=await login('A');assert.equal(reef.users.size,1);
+ const close=await login('Near'),mid=await login('Mid'),far=await login('Far'),legacy=await login('Old')
+ for(const [w,x] of [[mover,0],[close,10],[mid,25],[far,45],[legacy,45]]){
+  await msg(w,'/state',{...state,p:[x,0,0],motion:w===legacy?1:2})
+  w.packets=[];w.send=raw=>w.packets.push(JSON.parse(raw))
+ }
+ const listeners=[close,mid,far,legacy]
+ const clear=()=>listeners.forEach(w=>w.packets.length=0)
+ const move=(z,flags=1)=>msg(mover,'/m',[0,0,z,1.235,.123,flags])
+ clear()
+ for(let n=0;n<100;n++){now+=100;await move(n/100)}
+ assert.deepEqual(listeners.map(w=>w.packets.length),[100,50,20,20])
+ assert(legacy.packets.every(p=>p.data.name==='A'))
+ const bytes=p=>Buffer.byteLength(JSON.stringify(p))
+ const mean=w=>w.packets.reduce((n,p)=>n+bytes(p),0)/w.packets.length
+ console.log('10s packet counts',listeners.map(w=>w.packets.length),'compact bytes',mean(close),'full bytes',mean(legacy))
+ clear();now+=10;await move(.99,0)
+ assert(listeners.every(w=>w.packets.length===1));clear()
+ now+=20;await move(1,3)
+ assert(listeners.every(w=>w.packets.length===1));clear()
+ await msg(mover,'/state',{...state,motion:2,msg:'hello'})
+ assert(listeners.every(w=>w.packets[0].data.msg==='hello'));clear()
+ now+=100;await move(300);assert(listeners.every(w=>!w.packets.length))
+ now+=100;await msg(far,'/state',{...state,motion:2,p:[1,0,0]});clear()
+ for(let n=0;n<10;n++){now+=100;await move(n/100)}
+ assert.equal(far.packets.length,10)
+ await msg(mover,'/state',{bye:true});clear()
+ now+=100;await move(1);assert(listeners.every(w=>!w.packets.length))
+ console.log('Adaptive movement, legacy compatibility, stop, sprint, chat and distance changes passed')
+ console.log('Expiry, activity, permissions, restart, bans and reconnect passed')
 })()
 
