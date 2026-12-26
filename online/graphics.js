@@ -56,11 +56,45 @@ function applyGraphics(){
 $('defaults').onclick=()=>{Object.assign(gfx,initial);applyGraphics()}
 gear.onclick=()=>{stopInput();panel();following=null;stopFollow.hidden=true;settings.showModal()}
 $('closeDisplay').onclick=()=>settings.close()
-function syncDisplay(){$('expand').textContent=document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'}
+const fullscreenButton=document.createElement('button')
+fullscreenButton.id='mobileFullscreen'
+fullscreenButton.type='button'
+fullscreenButton.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path/></svg>'
+const displayTools=document.createElement('div')
+displayTools.id='displayTools'
+hud.append(displayTools)
+displayTools.append(fullscreenButton,gear)
+theme.textContent+=`
+#displayTools{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:7px;z-index:3}
+#displayTools #settingsOpen{position:static}
+#mobileFullscreen{display:none;width:40px;height:40px;place-items:center;cursor:pointer;color:white;border:1px solid #affff4;border-radius:50%;background:linear-gradient(#19b2bf,#066084);box-shadow:0 2px 6px #002d5166;touch-action:manipulation}
+@media(pointer:coarse),(hover:none) and (max-width:1024px){
+ #mobileFullscreen{display:grid}
+ #hud #modOpen{top:calc(max(14px,env(safe-area-inset-top)) + 46px)}
+}
+`
+function syncDisplay(){
+ const active=!!(document.fullscreenElement||document.webkitFullscreenElement)
+ const label=active?'Exit fullscreen':'Enter fullscreen'
+ $('expand').textContent=fullscreenButton.title=label
+ fullscreenButton.setAttribute('aria-label',label)
+ fullscreenButton.querySelector('path').setAttribute('d',active?'M3 9H9V3M15 3V9H21M21 15H15V21M9 21V15H3':'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15')
+}
+document.addEventListener('webkitfullscreenchange',syncDisplay)
 document.addEventListener('fullscreenchange',syncDisplay)
-$('expand').onclick=async()=>{
- try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();$('displayError').textContent=''}
- catch{$('displayError').textContent='Fullscreen unavailable here. Try opening the game in a separate browser tab.'}
+$('expand').onclick=fullscreenButton.onclick=async()=>{
+ stopInput()
+ const root=document.documentElement
+ try{
+  if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+  else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
+  $('displayError').textContent=''
+  syncDisplay()
+ }catch{
+  const message='Fullscreen is unavailable in this browser. Try opening the game in a separate tab.'
+  if(settings.open)$('displayError').textContent=message
+  else line(message,'gold')
+ }
 }
 syncDisplay();applyGraphics()
 let lastDraw=0,currentPlace='',candidate='',enteredAt=0
