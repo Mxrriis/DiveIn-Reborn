@@ -19,8 +19,8 @@ async function login(name){
  const c=await login('A');reef.users.get(c).owner=true
  const state={zone:'sea_world',p:[55,9,10],i:0,style:Array(5).fill('#fffaaa'),angle:0}
  await msg(b,'/joins');assert.equal(b.last.status,403)
- await msg(b,'/state',{...state,tilt:.63});assert.equal(b.data.state.tilt,.63)
- now+=200;await msg(b,'/state',{...state,tilt:55});assert.equal(b.data.state.tilt,1.25)
+ await msg(b,'/state',{...state,tilt:.63,swim:true,fast:true});assert.equal(b.data.state.tilt,.63);assert.equal(b.data.state.fast,true)
+ now+=200;await msg(b,'/state',{...state,tilt:55,fast:true});assert.equal(b.data.state.tilt,1.25);assert.equal(b.data.state.fast,false)
  now+=200;await msg(b,'/state',state);assert.equal(b.data.state.tilt,0)
  await msg(b,'/state',{bye:true});now+=200;await msg(b,'/state',state)
  await msg(c,'/joins');assert.equal(c.last.value.total,1);assert.equal(c.last.value.rows[0].name,'B')
