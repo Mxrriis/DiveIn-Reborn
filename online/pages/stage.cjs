@@ -5,11 +5,11 @@ if(!worker.includes("getByName('DiveIn')")||!worker.includes("Origin"))throw Err
 fs.writeFileSync('dist/_worker.js',worker)
 fs.writeFileSync('dist/_routes.json',JSON.stringify({version:1,include:['/connect'],exclude:[]}))
 // Social previews must be available before the browser runs any game code.
-fs.copyFileSync('../../docs/reef.jpg','dist/coral-bay.jpg')
+fs.copyFileSync('../../docs/login-preview.jpg','dist/login-preview.jpg')
 const title='DiveIn Reborn'
 const description='Swim through Coral Bay, explore the shipwreck and meet other players in this fan revival of the 2008 underwater MMO. Play free in your browser. No download or account needed.'
 const url='https://diveinreborn.pages.dev/'
-const image=url+'coral-bay.jpg'
+const image=url+'login-preview.jpg'
 const tags=[
  '<title>'+title+'</title>',
  '<meta name="description" content="'+description+'">',
@@ -22,7 +22,7 @@ const tags=[
  '<meta property="og:image:type" content="image/jpeg">',
  '<meta property="og:image:width" content="1280">',
  '<meta property="og:image:height" content="670">',
- '<meta property="og:image:alt" content="A dolphin swims past the shipwreck and jellyfish in Coral Bay.">',
+ '<meta property="og:image:alt" content="DiveIn Reborn login screen with a red-haired mermaid in an open shell and the Connect button.">',
  '<meta name="twitter:card" content="summary_large_image">',
  '<meta name="twitter:title" content="'+title+'">',
  '<meta name="twitter:description" content="'+description+'">',
