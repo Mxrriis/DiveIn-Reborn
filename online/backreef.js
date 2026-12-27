@@ -57,33 +57,45 @@ function shipwreckGardens(coral){
  function place(source,x,y,z,angle,factor){
   if(!batches.has(source)){
    const box=new T.Box3().setFromObject(source),c=box.getCenter(new V())
-   batches.set(source,{size:box.getSize(new V()),matrices:[],base:new T.Matrix4()
+   batches.set(source,{matrices:[],base:new T.Matrix4()
     .makeTranslation(-c.x,-box.min.y,-c.z).multiply(source.matrixWorld)})
   }
-  const {size,base,matrices}=batches.get(source)
+  const {base,matrices}=batches.get(source)
   const scale=new V().setScalar(factor)
   const m=new T.Matrix4().makeRotationY(angle).scale(scale).setPosition(x,y,z).multiply(base)
   matrices.push(m)
  }
- const edge=z=>Math.min(101.6-.289*Math.abs(z),131.5-1.08*Math.abs(z))
+ // The visible wall is farther out than the swimming boundary.
+ const wallX=z=>Math.min(114.3-.29*Math.abs(z),148.5-1.08*Math.abs(z))
+ const planted=[]
  function patch(x,z,radius,count){
   for(let i=0;i<count;i++){
    const a=i*2.4+z,d=radius*Math.sqrt(i/count)
    const px=x+d*Math.cos(a),pz=z+d*Math.sin(a)
-   if(px<89&&pz>-17&&pz<23)continue
+   if(px>wallX(pz)-.9||(px<89&&pz>-17&&pz<23))continue
    down.ray.origin.set(px,30,pz)
    const hit=down.intersectObject(sand,false)[0]
    if(!hit)continue
    const {source,extent}=coral[Math.floor(rand()*coral.length)]
    const size=radius*(1.15-.65*d/radius)*(.75+rand()*.6)
+   if(planted.some(([x,z,r])=>Math.hypot(px-x,pz-z)<.31*(size+r)))continue
+   planted.push([px,pz,size])
    place(source,px,hit.point.y-size*.19,pz,rand()*6.28,size/extent)
   }
  }
- for(let z=-55;z<=55;z+=5){
-  const x=edge(z)
-  patch(x+1,z,2.6,5)
-  patch(x-2-rand()*2,z,2.9+rand()*2,9)
-  if(Math.abs(z)>=25)patch(x-10-rand()*7,z+2,2+rand()*2,6)
+ // Leave sandy channels between irregular patches, including along the hull.
+ const centers=[]
+ function garden(x,z){
+  if(centers.some(([cx,cz])=>Math.hypot(cx-x,cz-z)<4.7))return
+  centers.push([x,z])
+  patch(x,z,2.1+rand()*1.4,4+Math.floor(rand()*4))
+ }
+ for(const z of [-15,-7,3,13,21])garden(89.5+rand()*1.6,z)
+ for(let z=-55;z<56;z+=6+rand()*6)garden(wallX(z)-1.4-rand()*3,z)
+ for(let i=0;i<850&&centers.length<112;i++){
+  const z=rand()*112-56
+  const inner=z>-17&&z<23?89:wallX(z)-31
+  garden(inner+rand()*(wallX(z)-inner-1),z)
  }
  for(const [source,{matrices}] of batches){
   const group=new T.InstancedMesh(source.geometry,source.material,matrices.length)
