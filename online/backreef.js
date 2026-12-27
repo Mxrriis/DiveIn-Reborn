@@ -51,6 +51,7 @@ function backReef(route){
 function shipwreckGardens(coral){
  const sand=world.getObjectByName('oceanfloorgeo')
  const down=new T.Raycaster(new V(),new V(0,-1,0))
+ decorateOuterWall(sand)
  const batches=new Map()
  let seed=671
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
@@ -104,3 +105,45 @@ function shipwreckGardens(coral){
   reefLife.add(group)
  }
 }
+
+// Project the floor texture in map units along the curved backdrop.
+function decorateOuterWall(sand){
+ const wall=world.getObjectByName('pCylinder51')
+ const geo=wall.geometry.clone(),{position,uv}=geo.attributes
+ const point=new V()
+ for(let i=0;i<position.count;i++){
+  point.fromBufferAttribute(position,i).applyMatrix4(wall.matrixWorld)
+  uv.setXY(i,Math.atan2(point.z/87,(point.x-20.3)/94)*6,point.y/15)
+ }
+ wall.geometry=geo
+ wall.material=[sand.material[0].clone()]
+ wall.material[0].side=T.DoubleSide
+ const ray=new T.Raycaster(new V(),new V(1,0,0))
+ function mount(name,z,y,scale,turn=0){
+  ray.ray.origin.set(40,y,z)
+  const hit=ray.intersectObject(wall,false)[0]
+  if(!hit)return
+  const normal=hit.face.normal.clone().transformDirection(wall.matrixWorld)
+  if(normal.x>0)normal.negate()
+  const src=world.getObjectByName(name),star=name==='polySurface97'
+  const center=new T.Box3().setFromObject(src).getCenter(new V())
+  const copy=new T.Mesh(src.geometry,src.material)
+  copy.name='Wall '+name
+  copy.matrixAutoUpdate=false
+  // Sink the rear half into the wall so the ledge meets it from below too.
+  copy.matrix.makeRotationY(Math.atan2(-normal.x,-normal.z)+(star?0:Math.PI/2))
+   .multiply(new T.Matrix4().makeRotationZ(turn))
+   .scale(new V(scale,scale,star?scale*.65:scale))
+   .setPosition(hit.point.addScaledVector(normal,star ? .16 : -1.25*scale))
+   .multiply(new T.Matrix4().makeTranslation(-center.x,-center.y,-center.z))
+   .multiply(src.matrixWorld)
+  reefLife.add(copy)
+ }
+ for(const [z,y,s,green] of [[-55,9,.78,1],[-35,6,.94],[-26,13,.74,1],[-9,9,1.05],[12,5,.82,1],[19,12,.76],[35,8,1],[54,11,.88,1]]){
+  mount(green?'polySurface157':'pCylinder7',z,y,s)
+ }
+ for(const [z,y,s] of [[-50,4,.54],[-34,11,.46],[-20,6,.6],[-7,4,.49],[4,10,.65],[21,6,.56],[31,13,.49],[39,4,.52],[51,6,.65]]){
+  mount('polySurface97',z,y,s,z*.41)
+ }
+}
+

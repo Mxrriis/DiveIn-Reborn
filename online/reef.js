@@ -165,7 +165,7 @@ function living(dt){
  light.position.set(-4+8*Math.sin(phase),7+day*5,4)
  skyLight.intensity=.78+day*.8;rim.intensity=.7+.3*(1-day)
  scene.background.copy(seaNight).lerp(seaDay,day).lerp(seaCloud,cloudy*.28)
- scene.fog.color.copy(scene.background);scene.fog.density=.022+.008*cloudy+.004*(1-day)
+ scene.fog.color.copy(scene.background);scene.fog.density=.87*(.022+.008*cloudy+.004*(1-day))
  motes.material.opacity=.35+.61*(1-day);motes.material.size=.042+.04*(1-day);motes.material.color.set(0x66ffea)
  motes.material.blending=T.AdditiveBlending
  for(const m of corals)m.emissiveIntensity=(1-day)*(.54+.1*Math.sin(t*1.3))
