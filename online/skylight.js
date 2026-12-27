@@ -1,10 +1,10 @@
 const heavens=new T.ShaderMaterial({
- side:T.DoubleSide,uniforms:{time:waterTime,daylight:{value:1},haze:{value:new T.Color()}},
+ side:T.DoubleSide,uniforms:{weatherMix:{value:new V()},sunEdge:{value:new V()},time:waterTime,daylight:{value:1},haze:{value:new T.Color()}},
  vertexShader:`varying vec3 w;
  void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
  fragmentShader:`
  uniform float time,daylight;
- uniform vec3 haze;
+ uniform vec3 haze,weatherMix,sunEdge;
  varying vec3 w;
  float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.42,71.73)))*4375.3);}
  float noise(vec2 p){
@@ -16,8 +16,9 @@ const heavens=new T.ShaderMaterial({
  vec2 r=w.xz*.19;
  float n=noise(r+time*.24)+.45*noise(r*3.1-time*.35);
  uv+=.014*vec2(sin(r.y*3.+n*5.+time),cos(r.x*2.+n*4.-time));
- vec2 f=uv*3.8+vec2(time*.03,1.);
+ vec2 f=uv*3.8+vec2(time*(.03+.09*weatherMix.y),1.);
  float cloud=smoothstep(.72,1.17,noise(f)+.42*noise(f*2.7)+.18*noise(f*6.));
+ cloud=mix(cloud*.12,min(1.,.55+cloud),weatherMix.x);
  float dist=length(mix(d.xz/max(.1,d.y),uv,.38)-vec2(.45,.23));
  vec3 noon=mix(vec3(.085,.51,.89),vec3(.88,.99,1.),cloud*.92);
  noon+=vec3(1.,.96,.71)*(.55*exp(-dist*6.)+1.-smoothstep(.064,.087,dist));
@@ -37,6 +38,15 @@ const heavens=new T.ShaderMaterial({
  vec3 midnight=vec3(.006,.021,.106)+vec3(.55,.79,1.)*.53*exp(-dist*7.)+mix(vec3(.64,.83,1.),vec3(1.,.92,.77),power)*star;
  midnight=mix(midnight,vec3(.8,.96,1.)*(.85+.15*noise(uv*58.)),1.-smoothstep(.098,.106,dist));
  vec3 sky=mix(midnight,noon,smoothstep(.12,.85,daylight));
+ float horizon=1.-smoothstep(.42,1.,d.y);
+ vec3 amber=mix(vec3(1.,.49,.54),vec3(1.,.34,.045),sunEdge.y);
+ vec3 zenith=mix(vec3(.19,.28,.67),vec3(.46,.095,.17),sunEdge.y);
+ float glow=exp(-length(uv-vec2(mix(-.72,.72,sunEdge.y),.26))*2.4);
+ vec3 dusk=mix(zenith,amber,clamp(.12+.68*horizon+.22*cloud+.56*glow,0.,1.));
+ dusk+=vec3(1.,.69,.29)*glow*.85;
+ sky=mix(sky,dusk,sunEdge.x*.85);
+ sky=mix(sky,vec3(.11,.18,.28)*(.45+cloud)*(.38+daylight),weatherMix.y*.83);
+ sky+=vec3(.48,.64,.8)*weatherMix.z*cloud;
  float ripple=1.-smoothstep(.0,.11,abs(n-.71));
  sky+=vec3(.39,.8,.93)*(.018+.07*daylight)*ripple;
  gl_FragColor=vec4(mix(haze,sky,smoothstep(.46,.79,d.y)*.86),1.);
@@ -48,9 +58,9 @@ function illuminate(day){
  if(!surface){surface=world.getObjectByName('pPlane8');originalSurface=surface.material}
  surface.material=gfx.sky?heavens:originalSurface
  heavens.uniforms.daylight.value=day;heavens.uniforms.haze.value.copy(scene.background)
- scene.fog.density*=100/gfx.range
- camera.far=108*gfx.range/100
- if(gfx.sky)camera.far=Math.max(camera.far,115)
+ scene.fog.density*=(1-.006*gfx.clarity)*100/gfx.range
+ camera.far=216*gfx.range/100
+ if(gfx.sky)camera.far=Math.max(camera.far,230)
  camera.updateProjectionMatrix()
 }
 

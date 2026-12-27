@@ -12,13 +12,16 @@ theme.textContent+=`
 #displayMenu label{padding:5px 0;border-top:1px solid #aaffff28}
 #displayMenu select{border:1px solid #77fff5;background:#e0ffff;color:#003354;font:bold 14px Arial;width:44%;border-radius:8px;padding:5px}
 #displayMenu input{width:20px;height:20px;accent-color:#11d9ab}
+#displayMenu .clarityTrack{display:grid;grid-template-columns:1fr 1fr;width:48%;color:#a5f4ed;font-size:12px}
+#displayMenu .clarityTrack input{grid-column:1/-1;width:100%;margin:0;cursor:pointer}
+#displayMenu .clarityTrack span:last-child{text-align:right}
 #displayMenu section{margin-top:15px}#displayMenu button:hover,#settingsOpen:hover{filter:brightness(1.17)}
 #displayMenu #expand{background:linear-gradient(#18c69c,#037963)}
 #place{position:absolute;left:50%;top:15%;transform:translateX(-50%);pointer-events:none;text-align:center;white-space:nowrap;font:bold clamp(18px,4vw,36px) Georgia;letter-spacing:.04em;color:#fff9de;text-shadow:0 2px 4px #001932,0 0 15px #7ffcff}
 #place:not(:empty):after{content:'';display:block;margin:7px auto;height:2px;background:linear-gradient(90deg,transparent,#9fffff,transparent)}
 `
 settings.innerHTML='<header>Graphics & display<button id="closeDisplay">Done</button></header><div id="graphicsRows"></div><section><button id="defaults">Reset</button><button id="expand"></button></section><small id="displayError"></small>'
-const initial={post:75,pixels:100,range:100,limit:0,bubbles:100,sky:true,animals:true,locations:true,fps:true}
+const initial={weather:"Automatic",clarity:0,post:75,pixels:100,range:100,limit:0,bubbles:100,sky:true,animals:true,locations:true,fps:true}
 const presets={Low:{pixels:65,range:65,bubbles:25,animals:false,sky:false},Medium:{pixels:85,range:85,bubbles:50,animals:true,sky:true},High:{pixels:100,range:100,bubbles:100,animals:true,sky:true}}
 const gfx={...initial},controls={}
 let cached={}
@@ -30,15 +33,23 @@ function setting(key,title,values){
  if(key!=='quality'&&(values?values.includes(cached[key]):typeof cached[key]==='boolean'))gfx[key]=cached[key]
  el.onchange=()=>{
  if(key==='quality')Object.assign(gfx,presets[el.value])
- else gfx[key]=values?Number(el.value):el.checked
+ else gfx[key]=key==='weather'?el.value:values?Number(el.value):el.checked
  applyGraphics()
  }
  label.append(title,el);$('graphicsRows').append(label);controls[key]=el
 }
 setting('quality','Quality',['Low','Medium','High','Custom'])
 controls.quality.lastChild.disabled=true
+setting('weather','Weather',['Automatic','Sunny','Cloudy','Thunderstorm'])
 setting('pixels','Resolution',[50,65,75,85,100,125])
 setting('range','View distance',[50,65,85,100,125,150])
+const clarityRow=document.createElement('label')
+clarityRow.innerHTML='Water clarity<span class="clarityTrack"><input type="range" min="0" max="100" step="5" aria-label="Water clarity"><span>Default</span><span>Very clear</span></span>'
+$('graphicsRows').append(clarityRow)
+controls.clarity=clarityRow.querySelector('input')
+if(Number.isInteger(cached.clarity)&&cached.clarity>=0&&cached.clarity<=100)gfx.clarity=cached.clarity
+controls.clarity.oninput=()=>{gfx.clarity=controls.clarity.valueAsNumber}
+controls.clarity.onchange=()=>saveGraphics()
 setting('limit','Frame limit',[0,30,60,90,120,144])
 setting('bubbles','Bubble density',[0,25,50,75,100])
 setting('post','Post-processing',[0,25,50,75,100]);setting('sky','Animated sky');setting('animals','Ambient wildlife');setting('locations','Location titles');setting('fps','FPS counter')
@@ -51,6 +62,9 @@ function applyGraphics(){
  place.hidden=!gfx.locations
  air.setDrawRange(0,Math.floor(total*gfx.bubbles/100))
  onresize()
+ saveGraphics()
+}
+function saveGraphics(){
  try{localStorage.setItem('divein.graphics.v1',JSON.stringify(gfx))}catch{}
 }
 $('defaults').onclick=()=>{Object.assign(gfx,initial);applyGraphics()}

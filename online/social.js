@@ -73,11 +73,13 @@ async function whisper(text){
   if(ready)line(res.ok?'To '+n+' · '+parts[3]:n,res.ok?'whisper':'red')
  }catch{line('Message could not be sent.','red')}
 }
-function arrive(a,k){
+function arrive(a,k,coords){
+ if(!a.blocked)burstAt(new V().fromArray(coords))
  a.session=k;a.label.className='actionName';a.label.onclick=()=>actions(a)
  if(!a.blocked)line(a.name+' joined the reef.','event')
 }
 function depart(a){
+ if(ready&&!a.blocked)burstAt(a.root.position,true)
  if(ready&&!a.blocked)line(a.name+' left the reef.','event')
  if(following===a)stopFollow.click()
  if(selectedPlayer===a)contextBox.hidden=true

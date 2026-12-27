@@ -63,7 +63,12 @@ function shoal(){
  shape.setAttribute('position',new T.Float32BufferAttribute(verts,3));shape.setAttribute('color',new T.Float32BufferAttribute(painted,3));shape.computeVertexNormals()
  const fish=new T.InstancedMesh(shape,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.48}),anchors.length*12)
  fish.frustumCulled=false;reefLife.add(fish)
- for(let j=0;j<anchors.length*12;j++)schools.push(new T.Object3D())
+ for(let j=0;j<anchors.length*12;j++){
+  const fish=new T.Object3D()
+  fish.userData.escape=new V()
+  fish.userData.steer=new V()
+  schools.push(fish)
+ }
  return fish
 }
 let fishGroup
@@ -77,7 +82,10 @@ function installReef(){
  }
  }})
  }
- reefLife.updateMatrixWorld(true);colliders.push(...tunnels)
+ // Use the rendered wall for movement and camera collision on each join.
+ colliders=colliders.filter(o=>o.name!=='pCylinder51')
+ reefLife.updateMatrixWorld(true)
+ colliders.push(world.getObjectByName('pCylinder51'),...reefLife.children.filter(o=>o.userData.ledge),...tunnels)
 }
 // Local reef coordinates and optional orbit radius for narrower passages.
 const anchors=[[56,10,9,7],
@@ -158,19 +166,80 @@ function localPhase(secs,dt){
  return shownPhase
 }
 
+// A bounded pool shares the existing underwater bubble shader.
+let foam,foamCursor=0
+const bursts=[],capacity=192
+function burstAt(origin,leaving=false){
+ if(!gfx.bubbles||p.distanceToSquared(origin)>19*19)return
+ if(!foam){
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.BufferAttribute(new Float32Array(capacity*3),3))
+  g.setAttribute('diameter',new T.BufferAttribute(new Float32Array(capacity),1))
+  foam=new T.Points(g,bubbles.material);foam.frustumCulled=false;scene.add(foam)
+ }
+ for(let i=0;i<Math.ceil((leaving?15:25)*gfx.bubbles/100);i++){
+  const a=i*2.4,r=.25+Math.random()*.72
+  bursts[foamCursor++%capacity]={origin:origin.clone(),x:r*Math.cos(a),z:r*Math.sin(a),age:0,
+   speed:.85+Math.random()*1.25,size:.07+.16*Math.random(),duration:1.1+Math.random()*.9}
+ }
+}
+function updateBursts(dt){
+ if(!foam)return
+ const {position,diameter}=foam.geometry.attributes
+ let count=0
+ for(const b of bursts){
+  if(!b|| (b.age+=dt)>=b.duration)continue
+  const f=b.age/b.duration,r=.44+1.25*(1-(1-f)**3)
+  position.setXYZ(count,b.origin.x+b.x*r,b.origin.y-.38+b.age*b.speed,b.origin.z+b.z*r)
+  diameter.setX(count++,b.size*Math.min(1,(1-f)*3))
+ }
+ foam.geometry.setDrawRange(0,count);foam.visible=count>0&&gfx.bubbles>0
+ if(count)position.needsUpdate=diameter.needsUpdate=true
+}
+const cavernBlue=new T.Color(0x062941),dawnRose=new T.Color(0xba7c93),sunsetGold=new T.Color(0xe47a51)
+const sunWhite=new T.Color(light.color.getHex()),caveSpot=new V()
+const gentleSky=matchMedia('(prefers-reduced-motion: reduce)')
+let baseSizes
+let cover=0,storm=0,shelter=0
+function caveDepth(){
+ const x=p.x/reefScale,y=p.y/reefScale,z=p.z/reefScale
+ let depth=T.MathUtils.smoothstep(Math.min(5-x,z-5,48-z,14-y),0,4)
+ for(const tunnel of tunnels){
+  const v=tunnel.worldToLocal(caveSpot.copy(p))
+  depth=Math.max(depth,T.MathUtils.smoothstep(Math.min(5-Math.abs(v.x),11-Math.abs(v.z),6-v.y),0,2.4))
+ }
+ return depth
+}
 function living(dt){
  const t=waterTime.value,secs=Date.now()/1000
- const phase=localPhase(secs,dt),day=.5+.5*Math.cos(phase),cloudy=Math.pow(.5+.5*Math.sin(secs/33),4)
+ const phase=localPhase(secs,dt),day=.5+.5*Math.cos(phase),auto=gfx.weather==='Automatic'
+ const front=.5+.5*Math.sin(secs/45+.7*Math.sin(secs/81))
+ const target=auto?T.MathUtils.smoothstep(front,.22,.79):Number(gfx.weather!=='Sunny')
+ const thunder=auto?T.MathUtils.smoothstep(front,.88,.99):Number(gfx.weather==='Thunderstorm')
+ cover+=(target-cover)*(1-Math.exp(-dt*.8))
+ storm+=(thunder-storm)*(1-Math.exp(-dt*.8))
+ shelter+=(caveDepth()-shelter)*(1-Math.exp(-dt*2))
+ const cloudy=cover,twilight=Math.exp(-18*(day-.5)**2),evening=phase<Math.PI
+ const flash=gentleSky.matches?0:storm*Math.exp(-((secs%17-8+.9*Math.sin(secs*.12))**2)*6)
+ heavens.uniforms.weatherMix.value.set(cover,storm,flash)
+ heavens.uniforms.sunEdge.value.set(twilight,Number(evening),0)
+ updateBursts(dt)
  light.intensity=(.29+1.65*day)*(1-.34*cloudy)
+ light.color.copy(sunWhite).lerp(evening?sunsetGold:dawnRose,twilight*.82)
+ light.intensity*=(1-.64*shelter)*(1-.4*storm+.65*flash)
  light.position.set(-4+8*Math.sin(phase),7+day*5,4)
- skyLight.intensity=.78+day*.8;rim.intensity=.7+.3*(1-day)
- scene.background.copy(seaNight).lerp(seaDay,day).lerp(seaCloud,cloudy*.28)
- scene.fog.color.copy(scene.background);scene.fog.density=.87*(.022+.008*cloudy+.004*(1-day))
- motes.material.opacity=.35+.61*(1-day);motes.material.size=.042+.04*(1-day);motes.material.color.set(0x66ffea)
+ skyLight.intensity=(.78+day*.8)*(1-.35*shelter-.21*storm+.23*flash);rim.intensity=.7+.3*(1-day)
+ scene.background.copy(seaNight).lerp(seaDay,day).lerp(seaCloud,cloudy*.28).lerp(evening?sunsetGold:dawnRose,.22*twilight*(1-.65*cover)).multiplyScalar(1-.38*storm+.35*flash).lerp(cavernBlue,.78*shelter)
+ scene.fog.color.copy(scene.background);scene.fog.density=.87*(.022+.008*cloudy+.009*shelter+.004*storm+.004*(1-day))
+ motes.material.opacity=.35+.61*Math.max(shelter,1-day);motes.material.size=.042+.04*(1-day)+.095*shelter;motes.material.color.set(shelter>.5?0x61eaff:0x66ffea)
+ if(!baseSizes)baseSizes=sizes.slice(0,ambientCount)
+ for(let i=0;i<ambientCount;i++)sizes[i]=baseSizes[i]*(1-.45*shelter)
  motes.material.blending=T.AdditiveBlending
- for(const m of corals)m.emissiveIntensity=(1-day)*(.54+.1*Math.sin(t*1.3))
- if(!$('worlds').hidden)cycleLabel.textContent=(day<.23?'Moonlight':day>.77?'Daylight':phase<Math.PI?'Sunset':'Dawn')+' · '+(cloudy>.45?'Hazy water':'Clear water')
- illuminate(day);nameArea(t);drift(t,secs,day);if(!gfx.animals)return
+ for(let i=0;i<corals.length;i++){
+  corals[i].emissiveIntensity=Math.max(1-day,.78*shelter)*(.78+.18*Math.sin(t*1.15+i*2.4))
+ }
+ if(!$('worlds').hidden)cycleLabel.textContent=(day<.23?'Moonlight':day>.77?'Daylight':phase<Math.PI?'Sunset':'Dawn')+' · '+(storm>.5?'Thunderstorm':cloudy>.45?'Cloudy':'Sunny')
+ illuminate(day);nameArea(t);drift(t,secs,day*(1-.7*shelter));if(!gfx.animals)return
  const offset=new V(),dir=new V()
  const swimmers=[me,...Array.from(peers.values()).filter(a=>!a.blocked)]
  let visibleFish=0
@@ -178,17 +247,32 @@ function living(dt){
  schools.forEach((obj,i)=>{
  const j=Math.floor(i/12),a=anchors[j],u=t*.24+j*1.1-(i%12)*.067
  const radius=a[3]||7,spread=radius/7
- if((viewer.x-a[0])**2+(viewer.y-a[1])**2+(viewer.z-a[2])**2>43*43)return
+ if((viewer.x-a[0])**2+(viewer.y-a[1])**2+(viewer.z-a[2])**2>(43*(1+gfx.clarity/100))**2)return
  const pos=obj.position
  pos.set(a[0]+(Math.cos(u)*7+Math.sin(i*12)*1.4)*spread,a[1]+Math.sin(u*2+i)*.75,a[2]+(Math.sin(u)*5+Math.cos(i*17))*spread)
  dir.set(-7*Math.sin(u),.4*Math.cos(u*2+i),5*Math.cos(u))
+ const {steer,escape}=obj.userData
+ steer.set(0,0,0)
  for(const swimmer of swimmers){
  if(swimmer.blocked)continue
  offset.copy(pos).addScaledVector(swimmer.root.position,-1/reefScale)
  const d=offset.length()
- if(d<3){offset.multiplyScalar((3-d)/Math.max(.15,d));pos.addScaledVector(offset,.69*spread);dir.addScaledVector(offset,3)}
+ if(d<4.6){
+  const urgency=1-d/4.6
+  offset.y*=.55
+  if(d<.05)offset.set(Math.sin(i),0,Math.cos(i))
+  steer.addScaledVector(offset.normalize(),urgency*5)
+  steer.y+=.92*Math.sin(i*17)*urgency
  }
- obj.rotation.set(.05*Math.cos(u*2+i),Math.atan2(-dir.x,-dir.z)+.135*Math.sin(t*10+i),.08*Math.sin(u))
+ }
+ steer.clampLength(0,Math.min(4.5,radius*.78))
+ const fleeing=steer.lengthSq()>.01
+ const blend=1-Math.exp(-dt*(fleeing?6:1.15))
+ offset.subVectors(steer,escape)
+ escape.addScaledVector(offset,blend)
+ pos.add(escape)
+ dir.addScaledVector(offset,fleeing?6:1.2)
+ obj.rotation.set(.05*Math.cos(u*2+i),Math.atan2(-dir.x,-dir.z)+.135*Math.sin(t*10+i)+(fleeing ? .09:0)*Math.sin(t*24+i),.08*Math.sin(u))
  obj.scale.setScalar((.68+.28*Math.cos(i))/reefScale);obj.updateMatrix();fishGroup.setMatrixAt(visibleFish++,obj.matrix)
  })
  fishGroup.count=visibleFish;fishGroup.instanceMatrix.needsUpdate=true;walkCrabs(t)

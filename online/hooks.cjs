@@ -9,7 +9,7 @@ module.exports=(s,read)=>{
  hook("if(s.trim()){","typingUntil=0;if(s.trim()){")
  hook("postMessage({id,zone,msg","postMessage({id,look:me.look,afk:isAway(),typing:isTyping(),zone,msg")
  hook("if(a){scene.remove(a.root)","if(a){depart(a);releaseLook(a);scene.remove(a.root)")
- hook('peers.set(d.id,a);applySocial(a);','peers.set(d.id,a);applySocial(a);arrive(a,d.id);')
+ hook('peers.set(d.id,a);applySocial(a);','peers.set(d.id,a);applySocial(a);arrive(a,d.id,d.p);')
  hook('if(Number.isInteger(d.eye)',"socialState(a,d);if(Number.isInteger(d.eye)")
  s=s.replace(/a.label.textContent=.*?;a.tag.style.color=.*?;/,'updateLabel(a);')
  hook("if(a!==me)socialButtons(li,a.name)","if(a!==me){socialButtons(li,a.name);info.style.cursor='pointer';info.title='Player actions';info.onclick=portrait.onclick=()=>actions(a)}")
@@ -39,7 +39,7 @@ module.exports=(s,read)=>{
  hook('reset();ready=true;', 'installReef();for(const root of [world,c.scene,reefLife]){root.scale.setScalar(reefScale);root.updateMatrixWorld(true)}reset();ready=true;')
  hook('[55,9,10]', '[55,9,10].map(n=>n*reefScale)')
  hook('reef?-5:-120,25','-5*reefScale,25*reefScale')
- hook('reef?-90:-180,reef?100:180','-90*reefScale,100*reefScale')
+ hook('reef?-90:-180,reef?100:180','-90*reefScale,115*reefScale')
  hook('reef?-95:-100,reef?95:44','-95*reefScale,95*reefScale')
  hook('p:p.toArray()', 'p:p.toArray().map(n=>n/reefScale)')
  hook('let a=peers.get(d.id);','d={...d,p:d.p.map(n=>n*reefScale)};let a=peers.get(d.id);')
@@ -61,7 +61,7 @@ module.exports=(s,read)=>{
  hook('mod.close();token=', 'settings.close();mod.close();token=')
  hook('r.setAnimationLoop(()=>{', 'r.setAnimationLoop(()=>{const nowDraw=performance.now(),interval=1000/gfx.limit;if(ready&&gfx.limit){if(nowDraw-lastDraw<interval-.5)return;lastDraw+=Math.floor((nowDraw-lastDraw+.5)/interval)*interval}else lastDraw=nowDraw;')
  hook('q.project(camera);a.tag.hidden=', 'const obscured=a!==me&&hideDistantTag(a,q);q.project(camera);a.tag.hidden=obscured||')
- hook('function welcome(){',"function welcome(){currentPlace=candidate='';place.textContent='';")
+ hook('function welcome(){',"function welcome(){burstAt(p);currentPlace=candidate='';place.textContent='';")
  return s+'\n'+['social.js','looks.js','reef.js','crabs.js','lagoon.js','backreef.js','graphics.js','skylight.js','giants.js','post.js','controls.js','guide.js'].map(read).join('\n')
 }
 

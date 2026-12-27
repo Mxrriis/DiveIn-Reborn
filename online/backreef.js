@@ -78,7 +78,7 @@ function shipwreckGardens(coral){
    const hit=down.intersectObject(sand,false)[0]
    if(!hit)continue
    const {source,extent}=coral[Math.floor(rand()*coral.length)]
-   const size=radius*(1.15-.65*d/radius)*(.75+rand()*.6)
+   const size=radius*(i===0&&Math.abs(Math.sin(x*12+z))>.72?1.52:1)*(1.15-.65*d/radius)*(.75+rand()*.6)
    if(planted.some(([x,z,r])=>Math.hypot(px-x,pz-z)<.31*(size+r)))continue
    planted.push([px,pz,size])
    place(source,px,hit.point.y-size*.19,pz,rand()*6.28,size/extent)
@@ -89,11 +89,11 @@ function shipwreckGardens(coral){
  function garden(x,z){
   if(centers.some(([cx,cz])=>Math.hypot(cx-x,cz-z)<4.7))return
   centers.push([x,z])
-  patch(x,z,2.1+rand()*1.4,4+Math.floor(rand()*4))
+  patch(x,z,2.1+rand()*1.4,3+Math.floor(rand()*4))
  }
  for(const z of [-15,-7,3,13,21])garden(89.5+rand()*1.6,z)
  for(let z=-55;z<56;z+=6+rand()*6)garden(wallX(z)-1.4-rand()*3,z)
- for(let i=0;i<850&&centers.length<112;i++){
+ for(let i=0;i<850&&centers.length<85;i++){
   const z=rand()*112-56
   const inner=z>-17&&z<23?89:wallX(z)-31
   garden(inner+rand()*(wallX(z)-inner-1),z)
@@ -119,6 +119,9 @@ function decorateOuterWall(sand){
  wall.material=[sand.material[0].clone()]
  wall.material[0].side=T.DoubleSide
  const ray=new T.Raycaster(new V(),new V(1,0,0))
+ // Keep the original starfish markings and lighting across the palette.
+ const starColors=[0xffad39,null,0x53ffcd,0xff83cb,0xffad39,0x9e91ff,null,0x53ffcd,0xff83cb]
+ let starIndex=0
  function mount(name,z,y,scale,turn=0){
   ray.ray.origin.set(40,y,z)
   const hit=ray.intersectObject(wall,false)[0]
@@ -126,6 +129,7 @@ function decorateOuterWall(sand){
   const normal=hit.face.normal.clone().transformDirection(wall.matrixWorld)
   if(normal.x>0)normal.negate()
   const src=world.getObjectByName(name),star=name==='polySurface97'
+  const span=!star&&[-58,-22,19].includes(z)?2:1
   const center=new T.Box3().setFromObject(src).getCenter(new V())
   const copy=new T.Mesh(src.geometry,src.material)
   copy.name='Wall '+name
@@ -133,17 +137,60 @@ function decorateOuterWall(sand){
   // Sink the rear half into the wall so the ledge meets it from below too.
   copy.matrix.makeRotationY(Math.atan2(-normal.x,-normal.z)+(star?0:Math.PI/2))
    .multiply(new T.Matrix4().makeRotationZ(turn))
-   .scale(new V(scale,scale,star?scale*.65:scale))
-   .setPosition(hit.point.addScaledVector(normal,star ? .16 : -1.25*scale))
+   .scale(new V(scale*span,scale,star?scale*.65:scale*span))
+   .setPosition(hit.point.clone().addScaledVector(normal,star ? .16 : -1.25*scale*span))
    .multiply(new T.Matrix4().makeTranslation(-center.x,-center.y,-center.z))
    .multiply(src.matrixWorld)
   reefLife.add(copy)
+  if(star){
+   const tint=starColors[starIndex++]
+   if(tint){
+    const original=src.material[0],mat=original.clone()
+    mat.customProgramCacheKey=()=>original.customProgramCacheKey()+'-wall-star'
+    mat.onBeforeCompile=(shader,renderer)=>{
+     original.onBeforeCompile(shader,renderer)
+     shader.uniforms.starTint={value:new T.Color(tint)}
+     shader.fragmentShader='uniform vec3 starTint;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      float pigment=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));
+      diffuseColor.rgb=mix(starTint,vec3(1.),smoothstep(.42,.95,pigment))*pigment*1.6;
+     `)
+    }
+    copy.material=[mat]
+   }
+   return
+  }
+  copy.userData.ledge=true
+  // Fit the existing flat plant against the wall at the back of each shelf.
+  const grass=[-58,-10,9,33].includes(z)
+  const plant=world.getObjectByName(grass?'polySurface130':'pCylinder49')
+  const leaves=new T.Mesh(grass?new T.PlaneGeometry(10,5.5):plant.geometry,plant.material)
+  if(grass){
+   leaves.geometry.addGroup(0,6,0)
+   const uv=leaves.geometry.attributes.uv
+   for(let j=0;j<4;j++)uv.setXY(j,uv.getX(j)-.5,1.48-uv.getY(j))
+  }
+  leaves.name='Wall plants'
+  leaves.matrixAutoUpdate=false
+  // Keep the tallest blades below the surface on the high ledges.
+  const width=grass?1:(span===2?3.2:2.4)
+  const height=grass?Math.min(1.65,(26.7-y-.65*scale)/(5.5*scale)):2.05
+  leaves.matrix.makeRotationY(Math.atan2(-normal.x,-normal.z))
+   .scale(new V(width*scale,height*scale,.18))
+   .setPosition(hit.point.addScaledVector(normal,.32*scale).add(new V(0,(name==='pCylinder7' ? .88:.65)*scale,0)))
+  if(grass){
+   leaves.matrix.multiply(new T.Matrix4().makeTranslation(0,2.75,0))
+    .multiply(new T.Matrix4().makeRotationX(Math.PI))
+  }else{
+   const box=new T.Box3().setFromObject(plant),base=box.getCenter(new V())
+   leaves.matrix.multiply(new T.Matrix4().makeTranslation(-base.x,-box.min.y,-base.z)).multiply(plant.matrixWorld)
+  }
+  reefLife.add(leaves)
  }
- for(const [z,y,s,green] of [[-55,9,.78,1],[-35,6,.94],[-26,13,.74,1],[-9,9,1.05],[12,5,.82,1],[19,12,.76],[35,8,1],[54,11,.88,1]]){
+ for(const [z,y,s,green] of [[-58,16,.78,1],[-35,4,.94],[-22,21,.74,1],[-10,11,1.05],[9,20,.82,1],[19,5,.76],[33,14,1],[57,22,.88,1]]){
   mount(green?'polySurface157':'pCylinder7',z,y,s)
  }
- for(const [z,y,s] of [[-50,4,.54],[-34,11,.46],[-20,6,.6],[-7,4,.49],[4,10,.65],[21,6,.56],[31,13,.49],[39,4,.52],[51,6,.65]]){
+ for(const [z,y,s] of [[-64,5,.54],[-49,21,.46],[-32,14,.6],[-14,4,.49],[-5,21,.65],[10,10,.56],[29,21,.49],[39,5,.52],[58,12,.65]]){
   mount('polySurface97',z,y,s,z*.41)
  }
 }
-

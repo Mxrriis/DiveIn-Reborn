@@ -1,4 +1,5 @@
 const fs=require('node:fs'),read=f=>fs.readFileSync(f,'utf8')
+fs.mkdirSync('public',{recursive:true})
 const packed=read('../DiveIn.html'),start=packed.indexOf('const assets={')+13
 const assets=JSON.parse(packed.slice(start,packed.indexOf(';\nimport * as T',start)))
 for(const [k,v] of Object.entries(assets)){

@@ -107,12 +107,12 @@ function drift(t,sec,day){
  }
  strands.attributes.position.needsUpdate=true
  for(const [i,{pod,bell,x,y,z}] of jellies.entries()){
- pod.visible=(p.x-x*reefScale)**2+(p.y-y*reefScale)**2+(p.z-z*reefScale)**2<38*38
+ pod.visible=(p.x-x*reefScale)**2+(p.y-y*reefScale)**2+(p.z-z*reefScale)**2<(38*(1+gfx.clarity/100))**2
  if(!pod.visible)continue
  const pulse=Math.sin(t*2.3+i)
  pod.position.set(x*reefScale+1.6*Math.sin(t*.28+i),y*reefScale+1.5*Math.cos(t*.42+i)+pulse*.11,z*reefScale+Math.cos(t*.36+i))
  bell.scale.set(.92+.12*pulse,.75-.13*pulse,.92+.12*pulse)
- bell.material.emissiveIntensity=.34+.72*(1-day)+pulse*.12
+ bell.material.emissiveIntensity=.34+(1-day)*(1.12+.32*pulse)+pulse*.12
  pod.rotation.z=.14*Math.sin(t+i)
  }
  // Traverse the open water above the shipwreck once every three minutes.

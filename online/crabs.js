@@ -71,7 +71,7 @@ function walkCrabs(t){
  }
  const localViewer=p.clone().divideScalar(reefScale)
  crabRoutes.forEach(({samples,size,yaw,cave},i)=>{
-  if(samples[12].v.distanceToSquared(localViewer)>32*32)return
+  if(samples[12].v.distanceToSquared(localViewer)>(32*(1+gfx.clarity/100))**2)return
   const cycle=t*(.26+.018*(i%5))+i*3.93,u=12+12*T.MathUtils.clamp(Math.sin(cycle)*1.09,-1,1)
   const k=Math.min(23,Math.floor(u)),a=samples[k],b=samples[k+1]
   crabRoot.position.lerpVectors(a.v,b.v,u-k);crabRoot.position.y+=.006
