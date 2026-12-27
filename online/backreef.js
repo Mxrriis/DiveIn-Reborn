@@ -51,44 +51,29 @@ function backReef(route){
 function shipwreckGardens(coral){
  const sand=world.getObjectByName('oceanfloorgeo')
  const down=new T.Raycaster(new V(),new V(0,-1,0))
- const batches=new Map(),rocks=[]
+ const batches=new Map()
  let seed=671
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
- function place(source,x,y,z,angle,width,height,depth){
+ function place(source,x,y,z,angle,factor){
   if(!batches.has(source)){
    const box=new T.Box3().setFromObject(source),c=box.getCenter(new V())
    batches.set(source,{size:box.getSize(new V()),matrices:[],base:new T.Matrix4()
     .makeTranslation(-c.x,-box.min.y,-c.z).multiply(source.matrixWorld)})
   }
   const {size,base,matrices}=batches.get(source)
-  const scale=height?new V(width/size.x,height/size.y,depth/size.z):new V().setScalar(width)
+  const scale=new V().setScalar(factor)
   const m=new T.Matrix4().makeRotationY(angle).scale(scale).setPosition(x,y,z).multiply(base)
   matrices.push(m)
-  if(height){
-   const support=new T.Mesh(source.geometry,source.material)
-   support.matrixWorld.copy(m)
-   rocks.push(support)
-  }
  }
- const pillar=world.getObjectByName('pCube23')
- const shelf=world.getObjectByName('pCube34')
  const edge=z=>Math.min(101.6-.289*Math.abs(z),131.5-1.08*Math.abs(z))
- for(let z=-54;z<=54;z+=9){
-  const a=-Math.sign(z)*Math.atan(Math.abs(z)>36?1.08:.289)
-  const x=edge(z),h=5+rand()*11
-  place(shelf,x+13,-10,z,a,20,h+9,24)
-  place(pillar,x+9,-9,z,a+rand()*.45,19,h+12,23+rand()*6)
-  place(shelf,x+7,h-3,z,a,16+rand()*4,4+rand()*2,12+rand()*6)
-  if(h>9)place(shelf,x+5,h*.36,z+2,a,15,3.8,11)
- }
- function patch(x,z,radius,count,onRock){
+ function patch(x,z,radius,count){
   for(let i=0;i<count;i++){
    const a=i*2.4+z,d=radius*Math.sqrt(i/count)
    const px=x+d*Math.cos(a),pz=z+d*Math.sin(a)
    if(px<89&&pz>-17&&pz<23)continue
    down.ray.origin.set(px,30,pz)
-   const hit=(onRock?down.intersectObjects(rocks,false):down.intersectObject(sand,false))[0]
-   if(!hit||onRock&&hit.point.y<0)continue
+   const hit=down.intersectObject(sand,false)[0]
+   if(!hit)continue
    const {source,extent}=coral[Math.floor(rand()*coral.length)]
    const size=radius*(1.15-.65*d/radius)*(.75+rand()*.6)
    place(source,px,hit.point.y-size*.19,pz,rand()*6.28,size/extent)
@@ -96,9 +81,9 @@ function shipwreckGardens(coral){
  }
  for(let z=-55;z<=55;z+=5){
   const x=edge(z)
-  patch(x+3,z,3.2,7,true)
-  patch(x-2-rand()*2,z,2.9+rand()*2,9,false)
-  if(Math.abs(z)>=25)patch(x-10-rand()*7,z+2,2+rand()*2,6,false)
+  patch(x+1,z,2.6,5)
+  patch(x-2-rand()*2,z,2.9+rand()*2,9)
+  if(Math.abs(z)>=25)patch(x-10-rand()*7,z+2,2+rand()*2,6)
  }
  for(const [source,{matrices}] of batches){
   const group=new T.InstancedMesh(source.geometry,source.material,matrices.length)
@@ -107,7 +92,3 @@ function shipwreckGardens(coral){
   reefLife.add(group)
  }
 }
-
-
-
-
